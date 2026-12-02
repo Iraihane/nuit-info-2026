@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+instance/
+.pytest_cache/
+
+# Secrets et config locale (au cas où)
+.env
+.env.*
+
+# Vercel
+.vercel/
+
+# Node (si un frontend Vite est ajouté)
+node_modules/
+dist/
+
+# Systèmes / éditeurs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

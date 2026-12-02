@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Contrôle Zzz... — Nuit de l'Info 2026{% endblock %}</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <a class="brand" href="/">Contrôle Zzz...</a>
+  </header>
+  <main id="contenu">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <p>Équipe Contrôle Zzz... — Nuit de l'Info 2026</p>
+  </footer>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>
