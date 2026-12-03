@@ -97,37 +97,46 @@ body.plein-ecran {
   position: fixed;
   z-index: 1;
   margin: 0;
-  background: rgb(12 10 29 / 0.7);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(8 10 24 / 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: var(--radius);
 }
 
 .titre-musee {
   top: 1rem;
   left: 1rem;
-  max-width: calc(100% - 25rem);
+  max-width: calc(100% - 22rem);
   padding: 0.6rem 1rem;
 }
 .titre-musee h1 { margin: 0; font-size: 1.25rem; line-height: 1.3; }
 .titre-musee p { margin: 0.15rem 0 0; font-size: 0.875rem; color: var(--muted); }
 
+/* Hauteur = son contenu (au plus la hauteur de l'écran). */
 .panneau {
   top: 1rem;
   right: 1rem;
-  bottom: 1rem;
-  width: 22rem;
+  width: min(18rem, 30vw);
+  max-height: calc(100% - 2rem);
   overflow-y: auto;
-  padding: 1rem;
+  padding: 0.75rem 1rem;
 }
 .panneau-entete {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.5rem;
 }
-.panneau h2 { margin: 0; font-size: 1.125rem; }
+.panneau h2 {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
 
 .globe-message {
   top: 50%;
@@ -151,42 +160,68 @@ body.plein-ecran {
 @media (width < 48rem) {
   .titre-musee { top: 0.5rem; left: 0.5rem; right: 0.5rem; max-width: none; padding: 0.5rem 0.75rem; }
   .titre-musee h1 { font-size: 1.05rem; }
-  .panneau { top: auto; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; width: auto; height: 40dvh; }
+  .panneau { top: auto; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; width: auto; height: 40dvh; max-height: none; }
   .attribution { left: 0.5rem; bottom: calc(40dvh + 1rem); }
 }
 
 /* Salles dans le panneau (<details> : s'ouvre au clic, à Entrée ou Espace). */
-.salle { border-top: 1px solid rgb(255 255 255 / 0.12); }
-.salle summary { padding: 0.6rem 0.25rem; font-weight: 600; cursor: pointer; }
-.salle-nombre { float: right; font-weight: 400; font-size: 0.875rem; color: var(--muted); }
-.salle-description { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--muted); }
-.salle-objets { list-style: none; padding: 0; margin: 0 0 0.75rem; }
-.salle-objets li + li { margin-top: 0.25rem; }
+.salle { border-top: 1px solid rgb(255 255 255 / 0.1); }
+.salle summary { padding: 0.55rem 0.25rem; font-weight: 600; cursor: pointer; }
+.salle-nombre {
+  float: right;
+  min-width: 1.75em;
+  padding: 0 0.4rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--muted);
+  background: rgb(255 255 255 / 0.1);
+  border-radius: 999px;
+}
+.salle-description { margin: 0 0 0.5rem; font-size: 0.875rem; color: var(--muted); }
+.salle-objets { list-style: none; padding: 0; margin: 0 0 0.6rem; }
 
 .bouton-objet {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
   width: 100%;
-  padding: 0.4rem 0.6rem;
+  padding: 0.35rem 0.5rem;
   text-align: left;
   font: inherit;
+  font-size: 0.9rem;
   color: inherit;
-  background: rgb(255 255 255 / 0.06);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-.bouton-objet:hover { background: rgb(255 255 255 / 0.12); border-color: var(--accent); }
-.annee { color: var(--muted); }
-
-.bouton-vue, .bouton-fermer {
-  padding: 0.35rem 0.8rem;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #1c1917;
-  background: var(--accent);
+  background: transparent;
   border: 0;
   border-radius: var(--radius);
   cursor: pointer;
+}
+.bouton-objet:hover { background: rgb(255 255 255 / 0.08); }
+.annee { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Boutons discrets : contour fin, fond transparent. */
+.bouton-icone, .bouton-fermer {
+  font: inherit;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  cursor: pointer;
+}
+.bouton-icone:hover, .bouton-fermer:hover { background: rgb(255 255 255 / 0.1); }
+.bouton-icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 50%;
+}
+.bouton-fermer {
+  padding: 0.35rem 0.9rem;
+  font-size: 0.875rem;
+  border-radius: var(--radius);
 }
 
 /* Repères sur le globe. Ne pas toucher à « transform » : globe.gl s'en sert pour les placer. */

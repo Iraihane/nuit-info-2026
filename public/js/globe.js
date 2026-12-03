@@ -1,29 +1,41 @@
-// Page d'accueil : le globe (globe.gl + tuiles Stadia), la liste des salles et la fiche objet. 
+// Page d'accueil : globe plein écran, panneau des salles et fiche objet.
 
-// --- Réglages faciles à changer ----------------------------------------------
-// Styles Stadia : alidade_smooth_dark, alidade_smooth, outdoors, osm_bright, stamen_terrain…
-// Aperçus : https://docs.stadiamaps.com/themes/
-const STYLE_TUILES = "alidade_smooth_dark";
-const ALTITUDE_DEPART = 2.5; // distance de la caméra au chargement (en rayons du globe)
-const ALTITUDE_SALLE = 1.2; // dans une salle, si la salle ne précise pas son « altitude »
-const ALTITUDE_OBJET = 0.6; // quand on ouvre la fiche d'un objet
-const VITESSE_ROTATION = 0.4; // rotation automatique au repos
+// --- Réglages ----------------------------------------------------------------
+const TAILLE_TERRE_DEPART = 0.85; 
+const SEUIL_OBJETS = 1.1; 
+const SEUIL_TUILES = 1.5; // en dessous, tuiles nettes à la place de l'image NASA
+const ALTITUDE_MIN = 0.1; // zoom max : au-delà, les tuiles NASA deviennent floues
+const ALTITUDE_SALLE = 0.8;
+const ALTITUDE_OBJET = 0.4;
+const VITESSE_ROTATION = 0.3;
 
-const GLOBE_GL = "https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js";
-const MODEL_VIEWER = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";
-// ------------------------------------------------------------------------------
+const URL_ZONES = "/api/zones";
+const URL_OBJETS = "/api/objets";
 
+const CDN = "https://cdn.jsdelivr.net/npm";
+const GLOBE_GL = `${CDN}/globe.gl@2.46.2/dist/globe.gl.min.js`;
+const MODEL_VIEWER = `${CDN}/@google/model-viewer@4.4.0/dist/model-viewer.min.js`;
+const IMAGES = `${CDN}/three-globe@2.45.7/example/img`; // images NASA (domaine public)
+const TUILES = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8";
+const NIVEAU_MAX_TUILES = 8;
+// --- Préparation ---------------------------------------------------------------
 const mouvementReduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const DUREE = mouvementReduit ? 0 : 1500; // durée des déplacements de caméra (ms)
+const grandEcran = window.matchMedia("(min-width: 48rem)"); // même seuil que style.css
+const DUREE = mouvementReduit ? 0 : 1500;
 
 const conteneur = document.getElementById("globe");
+const panneau = document.querySelector(".panneau");
+const titre = document.querySelector(".titre-musee");
+const listeSalles = document.getElementById("liste-salles");
+const boutonVueEnsemble = document.getElementById("vue-ensemble");
 const message = document.getElementById("globe-message");
 const fiche = document.getElementById("fiche");
 const emplacementModele = document.getElementById("fiche-modele");
 
-let globe = null; // reste null si le globe ne peut pas s'afficher (pas de WebGL, CDN injoignable…)
-let modelViewer = null; // promesse de chargement de <model-viewer>, lancée au premier modèle ouvert
+let globe = null; // reste null si le globe ne peut pas s'afficher
+let modelViewer = null;
 
+// --- Données --------------------------------------------------------------------
 async function chargerJson(url) {
   const reponse = await fetch(url);
   if (!reponse.ok) throw new Error(`${url} : erreur ${reponse.status}`);
@@ -33,33 +45,104 @@ async function chargerJson(url) {
 let zones = [];
 let objets = [];
 try {
-  [zones, objets] = await Promise.all([chargerJson("/api/zones"), chargerJson("/api/objets")]);
+  [zones, objets] = await Promise.all([chargerJson(URL_ZONES), chargerJson(URL_OBJETS)]);
 } catch (erreur) {
   console.error(erreur);
-  message.textContent = "Impossible de charger les objets du musée.";
+  listeSalles.textContent = "Impossible de charger les salles du musée.";
 }
 const zonesParId = new Map(zones.map((zone) => [zone.id, zone]));
 const objetsParId = new Map(objets.map((objet) => [objet.id, objet]));
+const objetsDeLaSalle = (id) => objets.filter((objet) => objet.zone === id);
 
-// --- Caméra -------------------------------------------------------------------
-
+// --- Caméra ---------------------------------------------------------------------
 function viser({ lat, lng }, altitude) {
   if (!globe) return;
-  globe.controls().autoRotate = false; // on arrête de tourner dès qu'on vise quelque chose
+  globe.controls().autoRotate = false;
   globe.pointOfView({ lat, lng, altitude }, DUREE);
 }
 
 function allerDansSalle(id) {
   const zone = zonesParId.get(id);
-  if (!zone) return;
-  viser(zone, zone.altitude ?? ALTITUDE_SALLE);
-  conteneur.scrollIntoView({ behavior: mouvementReduit ? "auto" : "smooth", block: "nearest" });
+  if (zone) viser(zone, Math.min(zone.altitude ?? ALTITUDE_SALLE, SEUIL_OBJETS * 0.9));
 }
 
-// --- Fiche objet ----------------------------------------------------------------
+// Zone de l'écran que les panneaux ne couvrent pas ; « decalage » y recentre la Terre.
+function espaceLibre() {
+  const p = panneau.getBoundingClientRect();
+  const t = titre.getBoundingClientRect();
+  const [gauche, droite, haut, bas] = grandEcran.matches
+    ? [0, p.left, 0, window.innerHeight]
+    : [0, window.innerWidth, t.bottom, p.top];
+  return {
+    largeur: droite - gauche,
+    hauteur: bas - haut,
+    decalage: [(gauche + droite - window.innerWidth) / 2, (haut + bas - window.innerHeight) / 2],
+  };
+}
 
+// Altitude pour que la Terre entière occupe TAILLE_TERRE_DEPART de l'espace libre.
+function altitudeVueEnsemble() {
+  const { largeur, hauteur } = espaceLibre();
+  const demiChamp = ((globe.camera().fov / 2) * Math.PI) / 180;
+  const t = ((TAILLE_TERRE_DEPART * Math.min(largeur, hauteur)) / window.innerHeight) * Math.tan(demiChamp);
+  return 1 / Math.sin(Math.atan(t)) - 1;
+}
+
+// --- Panneau des salles ----------------------------------------------------------
+function construirePanneau() {
+  if (!zones.length) {
+    listeSalles.textContent = "Les salles arrivent bientôt.";
+    return;
+  }
+  const modeleSalle = document.getElementById("modele-salle");
+  const modeleObjet = document.getElementById("modele-objet");
+
+  listeSalles.replaceChildren(
+    ...zones.map((zone) => {
+      const salle = modeleSalle.content.firstElementChild.cloneNode(true);
+      const contenu = objetsDeLaSalle(zone.id);
+      salle.dataset.zone = zone.id;
+      salle.querySelector(".salle-nom").textContent = zone.nom;
+      salle.querySelector(".salle-nombre").textContent = contenu.length;
+      const description = salle.querySelector(".salle-description");
+      if (zone.description) description.textContent = zone.description;
+      else description.remove();
+
+      for (const objet of contenu) {
+        const ligne = modeleObjet.content.firstElementChild.cloneNode(true);
+        const bouton = ligne.querySelector("button");
+        bouton.dataset.objet = objet.id;
+        bouton.querySelector(".objet-titre").textContent = objet.titre;
+        bouton.querySelector(".annee").textContent = objet.annee;
+        salle.querySelector(".salle-objets").append(ligne);
+      }
+      // Ouvrir une salle emmène la caméra (une seule salle ouverte à la fois).
+      salle.addEventListener("toggle", () => {
+        if (salle.open) allerDansSalle(zone.id);
+      });
+      return salle;
+    }),
+  );
+}
+
+// Clic sur une salle du globe : on l'ouvre dans le panneau.
+function ouvrirSalle(id) {
+  const salle = listeSalles.querySelector(`[data-zone="${CSS.escape(id)}"]`);
+  if (!salle) return allerDansSalle(id);
+  if (salle.open) allerDansSalle(id);
+  else salle.open = true;
+  salle.scrollIntoView({ block: "nearest", behavior: mouvementReduit ? "auto" : "smooth" });
+}
+
+boutonVueEnsemble.addEventListener("click", () => {
+  listeSalles.querySelectorAll("details[open]").forEach((salle) => (salle.open = false));
+  const { lat, lng } = globe.pointOfView();
+  viser({ lat, lng }, altitudeVueEnsemble());
+});
+
+// --- Fiche objet ----------------------------------------------------------------
 function afficherModele(objet) {
-  modelViewer ??= import(MODEL_VIEWER);
+  modelViewer ??= import(MODEL_VIEWER); // chargé une seule fois, au premier modèle ouvert
   modelViewer.catch(() => {
     emplacementModele.textContent = "Le modèle 3D n'a pas pu être chargé.";
   });
@@ -86,56 +169,101 @@ function ouvrirFiche(id) {
   emplacementModele.replaceChildren();
   if (objet.modele) afficherModele(objet);
   viser(objet, ALTITUDE_OBJET);
-  fiche.showModal(); 
+  fiche.showModal();
 }
 
 fiche.addEventListener("close", () => emplacementModele.replaceChildren());
 
-document.addEventListener("click", (evenement) => {
-  const boutonObjet = evenement.target.closest("[data-objet]");
-  if (boutonObjet) return ouvrirFiche(boutonObjet.dataset.objet);
-  const boutonSalle = evenement.target.closest("[data-zone]");
-  if (boutonSalle) allerDansSalle(boutonSalle.dataset.zone);
+listeSalles.addEventListener("click", (evenement) => {
+  const bouton = evenement.target.closest("[data-objet]");
+  if (bouton) ouvrirFiche(bouton.dataset.objet);
 });
 
-// --- Globe ----------------------------------------------------------------------
+// --- Repères : les salles de loin, les objets de près -----------------------------
+const reperesSalles = zones.map((zone) => ({ ...zone, type: "salle", nombre: objetsDeLaSalle(zone.id).length }));
+const reperesObjets = objets.map((objet) => ({ ...objet, type: "objet" }));
+let reperesAffiches = null;
 
-function creerRepere(objet) {
-  const repere = document.createElement("button");
-  repere.type = "button";
-  repere.className = "repere";
-  repere.tabIndex = -1;
-  repere.dataset.titre = `${objet.titre} (${objet.annee})`;
-  repere.addEventListener("click", () => ouvrirFiche(objet.id));
-  return repere;
+function choisirReperes(altitude) {
+  const voulu = altitude < SEUIL_OBJETS ? "objets" : "salles";
+  if (voulu === reperesAffiches) return;
+  reperesAffiches = voulu;
+  globe.htmlElementsData(voulu === "objets" ? reperesObjets : reperesSalles);
 }
 
+function creerRepere(donnee) {
+  const bouton = document.createElement("button");
+  bouton.type = "button";
+  bouton.tabIndex = -1; // au clavier, on passe par le panneau
+  if (donnee.type === "salle") {
+    bouton.className = "repere-salle";
+    const nom = document.createElement("span");
+    nom.className = "repere-salle-nom";
+    nom.textContent = donnee.nom;
+    const nombre = document.createElement("span");
+    nombre.className = "repere-salle-nombre";
+    nombre.textContent = donnee.nombre;
+    bouton.append(nom, nombre);
+    bouton.addEventListener("click", () => ouvrirSalle(donnee.id));
+  } else {
+    bouton.className = "repere";
+    bouton.dataset.titre = `${donnee.titre} (${donnee.annee})`;
+    bouton.addEventListener("click", () => ouvrirFiche(donnee.id));
+  }
+  return bouton;
+}
+
+// --- Surface : une image NASA de loin, des tuiles NASA nettes de près ----------------
+const urlTuile = (x, y, niveau) => `${TUILES}/${niveau}/${y}/${x}.jpeg`;
+let tuilesActives = false;
+
+function choisirSurface(altitude) {
+  const voulu = altitude < SEUIL_TUILES;
+  if (voulu === tuilesActives) return;
+  tuilesActives = voulu;
+  globe.globeTileEngineUrl(voulu ? urlTuile : null);
+}
+
+// --- Création du globe -------------------------------------------------------------
+function ajusterTaille() {
+  globe.width(window.innerWidth).height(window.innerHeight).globeOffset(espaceLibre().decalage);
+}
+
+construirePanneau();
+
 try {
-  await import(GLOBE_GL); // ce fichier crée window.Globe
+  await import(GLOBE_GL); // crée window.Globe
   globe = new window.Globe(conteneur, { animateIn: !mouvementReduit })
-    // Tuiles Stadia : globe.gl demande des tuiles plus fines quand on zoome.
-    .globeTileEngineUrl(
-      (x, y, niveau) => `https://tiles.stadiamaps.com/tiles/${STYLE_TUILES}/${niveau}/${x}/${y}@2x.png`,
-    )
-    .backgroundColor("rgba(0, 0, 0, 0)")
-    .atmosphereColor("#a5b4fc")
-    .htmlElementsData(objets.map((objet) => ({ ...objet })))
+    .globeImageUrl(`${IMAGES}/earth-blue-marble.jpg`)
+    .bumpImageUrl(`${IMAGES}/earth-topology.png`) // relief
+    .backgroundImageUrl(`${IMAGES}/night-sky.png`)
+    .globeTileEngineMaxLevel(NIVEAU_MAX_TUILES)
     .htmlElement(creerRepere)
     .htmlTransitionDuration(0)
-    .pointOfView({ lat: 30, lng: 0, altitude: ALTITUDE_DEPART });
+    .onZoom(({ altitude }) => {
+      choisirReperes(altitude);
+      choisirSurface(altitude);
+    });
+
+  ajusterTaille();
+  window.addEventListener("resize", ajusterTaille);
+
+  const altitudeDepart = altitudeVueEnsemble();
+  globe.pointOfView({ lat: 25, lng: 10, altitude: altitudeDepart });
+  choisirReperes(altitudeDepart);
+  choisirSurface(altitudeDepart);
 
   const controles = globe.controls();
   controles.autoRotate = !mouvementReduit;
   controles.autoRotateSpeed = VITESSE_ROTATION;
-  conteneur.addEventListener("pointerdown", () => {
-    controles.autoRotate = false;
+  controles.minDistance = globe.getGlobeRadius() * (1 + ALTITUDE_MIN);
+  controles.addEventListener("start", () => {
+    controles.autoRotate = false; // l'utilisateur prend la main
   });
-
-  new ResizeObserver(() => globe.width(conteneur.clientWidth).height(conteneur.clientHeight)).observe(conteneur);
   message.textContent = "";
 } catch (erreur) {
   console.error(erreur);
   globe = null;
-  message.textContent = "Le globe 3D ne peut pas s'afficher sur cet appareil. La liste des salles reste disponible.";
-  document.querySelectorAll("[data-zone]").forEach((bouton) => (bouton.hidden = true));
+  message.textContent = "Le globe 3D ne peut pas s'afficher sur cet appareil. Le panneau des salles reste disponible.";
+  boutonVueEnsemble.hidden = true;
 }

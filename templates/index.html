@@ -16,7 +16,11 @@
   <nav class="panneau" aria-labelledby="titre-salles">
     <div class="panneau-entete">
       <h2 id="titre-salles">Les salles</h2>
-      <button type="button" class="bouton-vue" id="vue-ensemble">Voir toute la Terre</button>
+      <button type="button" class="bouton-icone" id="vue-ensemble" aria-label="Voir toute la Terre" title="Voir toute la Terre">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+        </svg>
+      </button>
     </div>
     <div id="liste-salles"><p>Chargement des salles…</p></div>
   </nav>
@@ -24,9 +28,7 @@
   <p class="globe-message" id="globe-message" role="status">Chargement du globe…</p>
 
   <p class="attribution">
-    <a href="https://stadiamaps.com/">© Stadia Maps</a>
-    <a href="https://openmaptiles.org/">© OpenMapTiles</a>
-    <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+    Images : <a href="https://www.earthdata.nasa.gov/gibs">NASA Blue Marble (GIBS)</a>
   </p>
 
   <template id="modele-salle">
