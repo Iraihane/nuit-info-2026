@@ -22,6 +22,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; } /* sinon un « display: grid » l'emporte sur l'attribut hidden */
 
 body {
   margin: 0;
@@ -93,7 +94,7 @@ body.plein-ecran {
 .globe { position: fixed; inset: 0; }
 
 /* Panneaux semi-transparents par-dessus le globe. */
-.titre-musee, .panneau, .attribution, .globe-message {
+.titre-musee, .panneau, .attribution, .globe-message, .onglet-salles, .fiche-texte, .fiche-modele {
   position: fixed;
   z-index: 1;
   margin: 0;
@@ -121,6 +122,13 @@ body.plein-ecran {
   max-height: calc(100% - 2rem);
   overflow-y: auto;
   padding: 0.75rem 1rem;
+  transition: translate 0.3s, visibility 0s;
+}
+/* Panneau fermé : il glisse hors de l'écran, puis devient invisible (et hors du clavier). */
+.panneau-ferme .panneau {
+  translate: calc(100% + 1rem) 0;
+  visibility: hidden;
+  transition: translate 0.3s, visibility 0s 0.3s;
 }
 .panneau-entete {
   display: flex;
@@ -130,7 +138,7 @@ body.plein-ecran {
   margin-bottom: 0.5rem;
 }
 .panneau h2 {
-  margin: 0;
+  margin: 0 auto 0 0;
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -156,12 +164,32 @@ body.plein-ecran {
 }
 .attribution a { color: var(--fg); }
 
+/* Languette collée au bord droit pour rouvrir le panneau. */
+.onglet-salles {
+  top: 50%;
+  right: 0;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 4rem;
+  padding: 0;
+  color: var(--fg);
+  border-right: 0;
+  border-radius: var(--radius) 0 0 var(--radius);
+  cursor: pointer;
+}
+.onglet-salles:hover { background: rgb(8 10 24 / 0.85); }
+
 /* Téléphone : titre en haut, panneau en bas (même seuil que « grandEcran » dans globe.js). */
 @media (width < 48rem) {
   .titre-musee { top: 0.5rem; left: 0.5rem; right: 0.5rem; max-width: none; padding: 0.5rem 0.75rem; }
   .titre-musee h1 { font-size: 1.05rem; }
   .panneau { top: auto; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; width: auto; height: 40dvh; max-height: none; }
+  .panneau-ferme .panneau { translate: 0 calc(100% + 1rem); }
+  .chevron { rotate: 90deg; } /* le panneau s'ouvre vers le haut */
   .attribution { left: 0.5rem; bottom: calc(40dvh + 1rem); }
+  .panneau-ferme .attribution { bottom: 0.5rem; }
 }
 
 /* Salles dans le panneau (<details> : s'ouvre au clic, à Entrée ou Espace). */
@@ -224,11 +252,12 @@ body.plein-ecran {
   border-radius: var(--radius);
 }
 
-/* Repères sur le globe. Ne pas toucher à « transform » : globe.gl s'en sert pour les placer. */
-.repere, .repere-salle {
+/* Repères sur le globe. globe.gl les place avec « transform » : ne jamais agrandir ni déplacer
+   le bouton lui-même (scale, translate…), sinon il saute loin de la souris au survol.
+   On anime seulement ce qu'il contient. */
+.repere-salle, .repere {
   pointer-events: auto;
   cursor: pointer;
-  transition: scale 0.15s;
 }
 
 /* Vue de loin : une étiquette par salle. */
@@ -240,6 +269,7 @@ body.plein-ecran {
   background: rgb(12 10 29 / 0.8);
   border: 1px solid #f59e0b;
   border-radius: 999px;
+  transition: background-color 0.15s;
 }
 .repere-salle-nombre {
   display: inline-block;
@@ -251,16 +281,16 @@ body.plein-ecran {
   background: #f59e0b;
   border-radius: 999px;
 }
-.repere-salle:hover { scale: 1.08; }
+.repere-salle:hover { background: rgb(146 64 14 / 0.95); }
 @media (width < 48rem) {
   .repere-salle { padding: 0.2rem; }
   .repere-salle-nom { display: none; }
   .repere-salle-nombre { margin-left: 0; }
 }
 
-/* Vue rapprochée : un point par objet, titre au survol. */
+/* Vue rapprochée : un point par objet, titre au survol. Au survol, c'est le halo qui grandit
+   (box-shadow), pas le point : le bouton garde sa taille et ne bouge pas. */
 .repere {
-  position: relative;
   width: 1rem;
   height: 1rem;
   padding: 0;
@@ -268,13 +298,14 @@ body.plein-ecran {
   border-radius: 50%;
   background: #f59e0b;
   box-shadow: 0 0 0 4px rgb(245 158 11 / 0.35);
+  transition: box-shadow 0.15s;
 }
-.repere:hover { scale: 1.3; }
+.repere:hover { box-shadow: 0 0 0 7px rgb(245 158 11 / 0.55); }
 .repere::after {
   content: attr(data-titre);
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 0.4rem);
+  bottom: calc(100% + 0.6rem);
   translate: -50% 0;
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
@@ -288,28 +319,59 @@ body.plein-ecran {
 }
 .repere:hover::after { opacity: 1; }
 
-/* Fiche objet (<dialog>). */
+/* Fiche objet : modèle 3D à gauche, description à droite, le globe reste derrière.
+   Le <dialog> couvre l'écran sans rien afficher : les clics à côté des cadres vont au globe. */
 .fiche {
-  width: min(40rem, 100% - 2rem);
-  max-height: calc(100% - 2rem);
-  padding: 1.5rem;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: var(--radius);
-  background: var(--bg);
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--fg);
+  pointer-events: none;
 }
-.fiche::backdrop { background: rgb(0 0 0 / 0.6); }
-.fiche h2 { margin-top: 0; }
-.fiche-meta { color: var(--muted); }
+.fiche-texte, .fiche-modele {
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: auto;
+}
+.fiche-texte {
+  right: 3.5rem; /* laisse la place à la languette des salles */
+  width: min(24rem, 30vw);
+  max-height: calc(100% - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem;
+}
+.fiche-texte h2 { margin: 0 0 0.25rem; }
+.fiche-texte h2:focus { outline: none; } /* focus posé par le code, pas par l'utilisateur */
+.fiche-meta { margin-top: 0; color: var(--muted); }
+.fiche-modele {
+  left: 1rem;
+  width: min(26rem, 30vw);
+  height: min(26rem, 100dvh - 11rem);
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
+  text-align: center;
+}
 .fiche-modele:empty { display: none; }
-.fiche-modele model-viewer {
-  display: block;
-  width: 100%;
-  height: min(50vh, 24rem);
-  border-radius: var(--radius);
-  background: radial-gradient(circle, #312e81 0%, #0c0a1d 80%);
+.fiche-modele model-viewer { width: 100%; height: 100%; }
+
+/* Si on rouvre les salles pendant la fiche, la description se décale à gauche du panneau. */
+@media (width >= 48rem) {
+  body:not(.panneau-ferme) .fiche-texte { right: calc(min(18rem, 30vw) + 2rem); }
+}
+@media (width < 48rem) {
+  .fiche-texte { top: auto; bottom: 0.5rem; left: 0.5rem; right: 0.5rem; translate: none; width: auto; max-height: 40dvh; }
+  .fiche-modele { top: auto; bottom: calc(40dvh + 1rem); left: 0.5rem; right: 2.5rem; translate: none; width: auto; height: min(30dvh, 16rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .repere, .repere-salle, .repere::after { transition: none; }
+  .repere, .repere-salle, .repere::after, .panneau, .panneau-ferme .panneau { transition: none; }
 }

@@ -28,6 +28,8 @@ const panneau = document.querySelector(".panneau");
 const titre = document.querySelector(".titre-musee");
 const listeSalles = document.getElementById("liste-salles");
 const boutonVueEnsemble = document.getElementById("vue-ensemble");
+const boutonFermerPanneau = document.getElementById("fermer-panneau");
+const boutonOuvrirPanneau = document.getElementById("ouvrir-panneau");
 const message = document.getElementById("globe-message");
 const fiche = document.getElementById("fiche");
 const emplacementModele = document.getElementById("fiche-modele");
@@ -66,13 +68,12 @@ function allerDansSalle(id) {
   if (zone) viser(zone, Math.min(zone.altitude ?? ALTITUDE_SALLE, SEUIL_OBJETS * 0.9));
 }
 
-// Zone de l'écran que les panneaux ne couvrent pas ; « decalage » y recentre la Terre.
+const panneauOuvert = () => !document.body.classList.contains("panneau-ferme");
 function espaceLibre() {
-  const p = panneau.getBoundingClientRect();
   const t = titre.getBoundingClientRect();
   const [gauche, droite, haut, bas] = grandEcran.matches
-    ? [0, p.left, 0, window.innerHeight]
-    : [0, window.innerWidth, t.bottom, p.top];
+    ? [0, panneau.offsetLeft, 0, window.innerHeight]
+    : [0, window.innerWidth, t.bottom, panneau.offsetTop];
   return {
     largeur: droite - gauche,
     hauteur: bas - haut,
@@ -140,6 +141,20 @@ boutonVueEnsemble.addEventListener("click", () => {
   viser({ lat, lng }, altitudeVueEnsemble());
 });
 
+function afficherPanneau(ouvert) {
+  document.body.classList.toggle("panneau-ferme", !ouvert);
+  boutonOuvrirPanneau.hidden = ouvert;
+}
+
+boutonFermerPanneau.addEventListener("click", () => {
+  afficherPanneau(false);
+  boutonOuvrirPanneau.focus();
+});
+boutonOuvrirPanneau.addEventListener("click", () => {
+  afficherPanneau(true);
+  boutonFermerPanneau.focus();
+});
+
 // --- Fiche objet ----------------------------------------------------------------
 function afficherModele(objet) {
   modelViewer ??= import(MODEL_VIEWER); // chargé une seule fois, au premier modèle ouvert
@@ -168,11 +183,20 @@ function ouvrirFiche(id) {
   document.getElementById("fiche-resume").textContent = objet.resume;
   emplacementModele.replaceChildren();
   if (objet.modele) afficherModele(objet);
+  afficherPanneau(false);
   viser(objet, ALTITUDE_OBJET);
-  fiche.showModal();
+  fiche.show(); 
+  document.getElementById("fiche-titre").focus(); 
 }
 
-fiche.addEventListener("close", () => emplacementModele.replaceChildren());
+fiche.addEventListener("close", () => {
+  emplacementModele.replaceChildren();
+  if (document.activeElement === document.body && !panneauOuvert()) boutonOuvrirPanneau.focus();
+});
+
+document.addEventListener("keydown", (evenement) => {
+  if (evenement.key === "Escape" && fiche.open) fiche.close();
+});
 
 listeSalles.addEventListener("click", (evenement) => {
   const bouton = evenement.target.closest("[data-objet]");
@@ -195,21 +219,21 @@ function creerRepere(donnee) {
   const bouton = document.createElement("button");
   bouton.type = "button";
   bouton.tabIndex = -1; // au clavier, on passe par le panneau
-  if (donnee.type === "salle") {
-    bouton.className = "repere-salle";
-    const nom = document.createElement("span");
-    nom.className = "repere-salle-nom";
-    nom.textContent = donnee.nom;
-    const nombre = document.createElement("span");
-    nombre.className = "repere-salle-nombre";
-    nombre.textContent = donnee.nombre;
-    bouton.append(nom, nombre);
-    bouton.addEventListener("click", () => ouvrirSalle(donnee.id));
-  } else {
+  if (donnee.type === "objet") {
     bouton.className = "repere";
     bouton.dataset.titre = `${donnee.titre} (${donnee.annee})`;
     bouton.addEventListener("click", () => ouvrirFiche(donnee.id));
+    return bouton;
   }
+  bouton.className = "repere-salle";
+  const nom = document.createElement("span");
+  nom.className = "repere-salle-nom";
+  nom.textContent = donnee.nom;
+  const nombre = document.createElement("span");
+  nombre.className = "repere-salle-nombre";
+  nombre.textContent = donnee.nombre;
+  bouton.append(nom, nombre);
+  bouton.addEventListener("click", () => ouvrirSalle(donnee.id));
   return bouton;
 }
 

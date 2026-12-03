@@ -21,9 +21,20 @@
           <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
         </svg>
       </button>
+      <button type="button" class="bouton-icone" id="fermer-panneau" aria-label="Masquer les salles" title="Masquer les salles">
+        <svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="m9 6 6 6-6 6"/>
+        </svg>
+      </button>
     </div>
     <div id="liste-salles"><p>Chargement des salles…</p></div>
   </nav>
+
+  <button type="button" class="onglet-salles" id="ouvrir-panneau" aria-label="Afficher les salles" title="Afficher les salles" hidden>
+    <svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="m15 6-6 6 6 6"/>
+    </svg>
+  </button>
 
   <p class="globe-message" id="globe-message" role="status">Chargement du globe…</p>
 
@@ -47,13 +58,15 @@
   </template>
 
   <dialog id="fiche" class="fiche" aria-labelledby="fiche-titre">
-    <h2 id="fiche-titre"></h2>
-    <p class="fiche-meta" id="fiche-meta"></p>
+    <article class="fiche-texte">
+      <h2 id="fiche-titre" tabindex="-1"></h2>
+      <p class="fiche-meta" id="fiche-meta"></p>
+      <p id="fiche-resume"></p>
+      <form method="dialog">
+        <button type="submit" class="bouton-fermer">Fermer</button>
+      </form>
+    </article>
     <div class="fiche-modele" id="fiche-modele"></div>
-    <p id="fiche-resume"></p>
-    <form method="dialog">
-      <button type="submit" class="bouton-fermer">Fermer</button>
-    </form>
   </dialog>
 {% endblock %}
 
