@@ -1,7 +1,60 @@
 {% extends "base.html" %}
 
+{% block title %}Le musée des réussites de l'Humanité — Contrôle Zzz...{% endblock %}
+{% block body_class %}plein-ecran{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
 {% block content %}
-  <h1>Ça tourne.</h1>
-  <p>Le sujet arrive jeudi à 16h39. D'ici là, cette page prouve que le déploiement marche.</p>
-  <p class="status" id="api-status" role="status">Vérification de l'API…</p>
+  <div id="globe" class="globe" aria-hidden="true"></div>
+
+  <div class="titre-musee">
+    <h1>Bienvenu au musée des réussites de l'Humanité</h1>
+    <p>Inventions, découvertes et innovations de 2006 à 2046</p>
+  </div>
+
+  <nav class="panneau" aria-labelledby="titre-salles">
+    <div class="panneau-entete">
+      <h2 id="titre-salles">Les salles</h2>
+      <button type="button" class="bouton-vue" id="vue-ensemble">Voir toute la Terre</button>
+    </div>
+    <div id="liste-salles"><p>Chargement des salles…</p></div>
+  </nav>
+
+  <p class="globe-message" id="globe-message" role="status">Chargement du globe…</p>
+
+  <p class="attribution">
+    <a href="https://stadiamaps.com/">© Stadia Maps</a>
+    <a href="https://openmaptiles.org/">© OpenMapTiles</a>
+    <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+  </p>
+
+  <template id="modele-salle">
+    <details class="salle" name="salle">
+      <summary><span class="salle-nom"></span> <span class="salle-nombre"></span></summary>
+      <p class="salle-description"></p>
+      <ul class="salle-objets"></ul>
+    </details>
+  </template>
+  <template id="modele-objet">
+    <li>
+      <button type="button" class="bouton-objet">
+        <span class="objet-titre"></span> <span class="annee"></span>
+      </button>
+    </li>
+  </template>
+
+  <dialog id="fiche" class="fiche" aria-labelledby="fiche-titre">
+    <h2 id="fiche-titre"></h2>
+    <p class="fiche-meta" id="fiche-meta"></p>
+    <div class="fiche-modele" id="fiche-modele"></div>
+    <p id="fiche-resume"></p>
+    <form method="dialog">
+      <button type="submit" class="bouton-fermer">Fermer</button>
+    </form>
+  </dialog>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" src="/js/globe.js"></script>
 {% endblock %}

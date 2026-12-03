@@ -72,3 +72,209 @@ a { color: var(--accent); }
 .status { color: var(--muted); }
 .status.ok { color: var(--ok); }
 .status.err { color: var(--err); }
+
+/* --- Page d'accueil plein écran : globe + panneaux posés dessus ------------------ */
+
+/* Thème « espace » : toujours sombre, quel que soit le réglage du système. */
+body.plein-ecran {
+  --bg: #1c1917;
+  --fg: #f5f5f4;
+  --muted: #d6d3d1;
+  --accent: #a5b4fc;
+  color-scheme: dark;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #000; /* visible seulement si le fond étoilé ne charge pas */
+  color: var(--fg);
+}
+.plein-ecran .skip-link:focus { z-index: 10; }
+
+.globe { position: fixed; inset: 0; }
+
+/* Panneaux semi-transparents par-dessus le globe. */
+.titre-musee, .panneau, .attribution, .globe-message {
+  position: fixed;
+  z-index: 1;
+  margin: 0;
+  background: rgb(12 10 29 / 0.7);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: var(--radius);
+}
+
+.titre-musee {
+  top: 1rem;
+  left: 1rem;
+  max-width: calc(100% - 25rem);
+  padding: 0.6rem 1rem;
+}
+.titre-musee h1 { margin: 0; font-size: 1.25rem; line-height: 1.3; }
+.titre-musee p { margin: 0.15rem 0 0; font-size: 0.875rem; color: var(--muted); }
+
+.panneau {
+  top: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  width: 22rem;
+  overflow-y: auto;
+  padding: 1rem;
+}
+.panneau-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.panneau h2 { margin: 0; font-size: 1.125rem; }
+
+.globe-message {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  max-width: min(30rem, 100% - 2rem);
+  padding: 0.5rem 1rem;
+  text-align: center;
+}
+.globe-message:empty { display: none; }
+
+.attribution {
+  left: 1rem;
+  bottom: 1rem;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
+}
+.attribution a { color: var(--fg); }
+
+/* Téléphone : titre en haut, panneau en bas (même seuil que « grandEcran » dans globe.js). */
+@media (width < 48rem) {
+  .titre-musee { top: 0.5rem; left: 0.5rem; right: 0.5rem; max-width: none; padding: 0.5rem 0.75rem; }
+  .titre-musee h1 { font-size: 1.05rem; }
+  .panneau { top: auto; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; width: auto; height: 40dvh; }
+  .attribution { left: 0.5rem; bottom: calc(40dvh + 1rem); }
+}
+
+/* Salles dans le panneau (<details> : s'ouvre au clic, à Entrée ou Espace). */
+.salle { border-top: 1px solid rgb(255 255 255 / 0.12); }
+.salle summary { padding: 0.6rem 0.25rem; font-weight: 600; cursor: pointer; }
+.salle-nombre { float: right; font-weight: 400; font-size: 0.875rem; color: var(--muted); }
+.salle-description { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--muted); }
+.salle-objets { list-style: none; padding: 0; margin: 0 0 0.75rem; }
+.salle-objets li + li { margin-top: 0.25rem; }
+
+.bouton-objet {
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.bouton-objet:hover { background: rgb(255 255 255 / 0.12); border-color: var(--accent); }
+.annee { color: var(--muted); }
+
+.bouton-vue, .bouton-fermer {
+  padding: 0.35rem 0.8rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1c1917;
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+/* Repères sur le globe. Ne pas toucher à « transform » : globe.gl s'en sert pour les placer. */
+.repere, .repere-salle {
+  pointer-events: auto;
+  cursor: pointer;
+  transition: scale 0.15s;
+}
+
+/* Vue de loin : une étiquette par salle. */
+.repere-salle {
+  padding: 0.3rem 0.7rem;
+  font: 600 0.875rem/1.2 system-ui, sans-serif;
+  color: #fff;
+  white-space: nowrap;
+  background: rgb(12 10 29 / 0.8);
+  border: 1px solid #f59e0b;
+  border-radius: 999px;
+}
+.repere-salle-nombre {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: 0.3rem;
+  padding: 0 0.35rem;
+  text-align: center;
+  color: #1c1917;
+  background: #f59e0b;
+  border-radius: 999px;
+}
+.repere-salle:hover { scale: 1.08; }
+@media (width < 48rem) {
+  .repere-salle { padding: 0.2rem; }
+  .repere-salle-nom { display: none; }
+  .repere-salle-nombre { margin-left: 0; }
+}
+
+/* Vue rapprochée : un point par objet, titre au survol. */
+.repere {
+  position: relative;
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 0 4px rgb(245 158 11 / 0.35);
+}
+.repere:hover { scale: 1.3; }
+.repere::after {
+  content: attr(data-titre);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.4rem);
+  translate: -50% 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.8);
+  color: #fff;
+  font: 0.8rem/1.3 system-ui, sans-serif;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.repere:hover::after { opacity: 1; }
+
+/* Fiche objet (<dialog>). */
+.fiche {
+  width: min(40rem, 100% - 2rem);
+  max-height: calc(100% - 2rem);
+  padding: 1.5rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+}
+.fiche::backdrop { background: rgb(0 0 0 / 0.6); }
+.fiche h2 { margin-top: 0; }
+.fiche-meta { color: var(--muted); }
+.fiche-modele:empty { display: none; }
+.fiche-modele model-viewer {
+  display: block;
+  width: 100%;
+  height: min(50vh, 24rem);
+  border-radius: var(--radius);
+  background: radial-gradient(circle, #312e81 0%, #0c0a1d 80%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .repere, .repere-salle, .repere::after { transition: none; }
+}
