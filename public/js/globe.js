@@ -163,24 +163,50 @@ function afficherModele(objet) {
   });
 
   const viewer = document.createElement("model-viewer");
-  viewer.setAttribute("src", `/models/${encodeURIComponent(objet.modele)}`);
+  viewer.setAttribute("src", objet.modele); // chemin complet dans objets.json, ex. « /models/ips.glb »
   viewer.setAttribute("alt", objet.alt ?? objet.titre);
   viewer.setAttribute("camera-controls", "");
   viewer.setAttribute("touch-action", "pan-y");
   viewer.setAttribute("shadow-intensity", "1");
   if (!mouvementReduit) viewer.setAttribute("auto-rotate", "");
+  viewer.addEventListener("load", () => viewer.classList.add("apparu")); // lance l'animation d'apparition
   viewer.addEventListener("error", () => {
     emplacementModele.textContent = "Le modèle 3D n'a pas pu être chargé.";
   });
   emplacementModele.append(viewer);
 }
 
+// Liens vers les sources, affichés avec le seul nom du site.
+function afficherSources(sources) {
+  const zone = document.getElementById("fiche-sources");
+  const liens = sources
+    .filter((url) => /^https?:\/\//.test(url))
+    .map((url) => {
+      const lien = document.createElement("a");
+      lien.href = url;
+      lien.target = "_blank";
+      lien.rel = "noopener";
+      lien.textContent = url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0];
+      return lien;
+    });
+  zone.replaceChildren(liens.length > 1 ? "Sources : " : "Source : ", ...liens.flatMap((lien, i) => (i ? [", ", lien] : [lien])));
+  zone.hidden = !liens.length;
+}
+
+// « reel » (2006-2026) n'a pas d'étiquette ; les autres sont imaginés.
+const PERIODES = { anticipation: "Anticipation", futur: "Futur imaginé" };
+
 function ouvrirFiche(id) {
   const objet = objetsParId.get(id);
   if (!objet) return;
-  document.getElementById("fiche-titre").textContent = objet.titre;
-  document.getElementById("fiche-meta").textContent = [objet.annee, objet.lieu].filter(Boolean).join(" · ");
-  document.getElementById("fiche-resume").textContent = objet.resume;
+  const remplir = (idElement, texte) => (document.getElementById(idElement).textContent = texte ?? "");
+  remplir("fiche-titre", objet.titre);
+  remplir("fiche-meta", [objet.annee, objet.lieu, objet.categorie, PERIODES[objet.periode]].filter(Boolean).join(" · "));
+  remplir("fiche-accroche", objet.accroche);
+  remplir("fiche-description", objet.description ?? objet.resume);
+  remplir("fiche-anecdote-texte", objet.anecdote);
+  document.getElementById("fiche-anecdote").hidden = !objet.anecdote;
+  afficherSources(objet.sources ?? []);
   emplacementModele.replaceChildren();
   if (objet.modele) afficherModele(objet);
   afficherPanneau(false);

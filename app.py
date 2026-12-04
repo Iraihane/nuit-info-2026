@@ -32,7 +32,11 @@ def index():
 
 @app.get("/api/zones")
 def api_zones():
-    return jsonify(lire_json("zones.json"))
+    """zones.json range les zones par id ({"europe": {...}}) ; la page attend une liste avec l'id dedans."""
+    zones = lire_json("zones.json")
+    if isinstance(zones, dict):
+        zones = [{"id": id_zone, **zone} for id_zone, zone in zones.items()]
+    return jsonify(zones)
 
 
 @app.get("/api/objets")
