@@ -189,6 +189,10 @@ function afficherModele(objet) {
   viewer.setAttribute("src", objet.modele); // chemin complet dans objets.json, ex. « /models/ips.glb »
   viewer.setAttribute("alt", objet.alt ?? objet.titre);
   viewer.setAttribute("camera-controls", "");
+  // On peut seulement faire tourner la maquette : ni la déplacer, ni la recentrer, ni zoomer.
+  viewer.setAttribute("disable-pan", "");
+  viewer.setAttribute("disable-tap", "");
+  viewer.setAttribute("disable-zoom", "");
   viewer.setAttribute("touch-action", "pan-y");
   viewer.setAttribute("shadow-intensity", "1");
   if (!mouvementReduit) viewer.setAttribute("auto-rotate", "");

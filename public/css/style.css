@@ -427,12 +427,12 @@ body.plein-ecran {
   z-index: 1;
   margin: 0;
   text-shadow: 0 1px 3px #000; /* message d'erreur lisible sur la carte */
-  left: 1rem;
-  width: min(26rem, 30vw);
-  height: min(26rem, 100dvh - 11rem);
+  left: 3rem;
+  width: min(34rem, 36vw);
+  height: min(34rem, 100dvh - 6rem);
   display: grid;
   place-items: center;
-  padding: 0.5rem;
+  padding: 0;
   text-align: center;
 }
 .fiche-modele:empty { display: none; }
@@ -446,6 +446,8 @@ body.plein-ecran {
   transition: opacity 0.4s ease-out, scale 0.7s cubic-bezier(0.34, 1.56, 0.64, 1), translate 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .fiche-modele model-viewer.apparu { opacity: 1; scale: 1; translate: 0 0; }
+/* Pas de cadre au clic sur la maquette ; il reste visible au clavier. */
+.fiche-modele model-viewer:focus:not(:focus-visible) { outline: none; }
 
 /* Si on rouvre les salles pendant la fiche, la description se décale à gauche du panneau. */
 @media (width >= 48rem) {
