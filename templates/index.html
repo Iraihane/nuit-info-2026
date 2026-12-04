@@ -27,7 +27,29 @@
         </svg>
       </button>
     </div>
+
+    <div class="filtres" role="search">
+      <label class="sr-only" for="recherche">Rechercher un objet par son titre</label>
+      <input type="search" id="recherche" class="champ" placeholder="Rechercher un titre…" autocomplete="off">
+      <details class="filtres-plus">
+        <summary>Filtres</summary>
+        <fieldset class="filtre-annees">
+          <legend>Années</legend>
+          <label>de <input type="number" id="annee-min" class="champ" inputmode="numeric"></label>
+          <label>à <input type="number" id="annee-max" class="champ" inputmode="numeric"></label>
+        </fieldset>
+        <label class="filtre-categorie">Catégorie
+          <select id="categorie" class="champ"><option value="">Toutes</option></select>
+        </label>
+      </details>
+      <div class="filtres-etat">
+        <p id="nombre-resultats" role="status"></p>
+        <button type="button" class="bouton-lien" id="effacer-filtres" hidden>Effacer</button>
+      </div>
+    </div>
+
     <div id="liste-salles"><p>Chargement des salles…</p></div>
+    <ul class="salle-objets resultats" id="resultats" aria-labelledby="nombre-resultats" hidden></ul>
   </nav>
 
   <button type="button" class="onglet-salles" id="ouvrir-panneau" aria-label="Afficher les salles" title="Afficher les salles" hidden>
@@ -67,6 +89,10 @@
         <h3 id="titre-anecdote">Le saviez-vous ?</h3>
         <p id="fiche-anecdote-texte"></p>
       </aside>
+      <section class="fiche-liens" id="fiche-liens" aria-labelledby="titre-liens">
+        <h3 id="titre-liens">Voir aussi</h3>
+        <ul class="salle-objets" id="liste-liens"></ul>
+      </section>
       <p class="fiche-sources" id="fiche-sources"></p>
       <form method="dialog">
         <button type="submit" class="bouton-fermer">Fermer</button>

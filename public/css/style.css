@@ -228,6 +228,49 @@ body.plein-ecran {
 .bouton-objet:hover { background: rgb(255 255 255 / 0.08); }
 .annee { color: var(--muted); font-variant-numeric: tabular-nums; }
 
+/* Recherche et filtres, en haut du panneau. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.filtres { display: grid; gap: 0.4rem; margin-bottom: 0.5rem; }
+.champ {
+  width: 100%;
+  min-width: 0;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--fg);
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: var(--radius);
+}
+.champ::placeholder { color: rgb(255 255 255 / 0.6); }
+.filtres-plus summary { font-size: 0.8rem; color: var(--muted); cursor: pointer; }
+.filtres-plus[open] summary { margin-bottom: 0.4rem; }
+.filtre-annees { display: flex; gap: 0.5rem; margin: 0 0 0.4rem; padding: 0; border: 0; }
+.filtre-annees legend { padding: 0; margin-bottom: 0.2rem; }
+.filtre-annees legend, .filtre-annees label, .filtre-categorie { font-size: 0.8rem; color: var(--muted); }
+.filtre-annees label { display: flex; flex: 1; align-items: center; gap: 0.35rem; }
+.filtre-categorie { display: grid; gap: 0.2rem; }
+.filtres-etat { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.filtres-etat p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.bouton-lien {
+  padding: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.resultats { padding-top: 0.4rem; border-top: 1px solid rgb(255 255 255 / 0.1); }
+
 /* Boutons discrets : contour fin, fond transparent. */
 .bouton-icone, .bouton-fermer {
   font: inherit;
@@ -368,6 +411,13 @@ body.plein-ecran {
   color: #fbbf24;
 }
 .fiche-anecdote p { margin: 0; font-size: 0.9rem; }
+.fiche-liens h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
 .fiche-sources { font-size: 0.8rem; color: var(--muted); }
 .fiche-sources a { color: var(--accent); }
 /* Sans cadre ni flou : le modèle flotte directement au-dessus de la Terre. */
