@@ -1,5 +1,30 @@
 [
   {
+    "id": "heure-zero",
+    "titre": "L'heure zéro des ordinateurs",
+    "annee": 1970,
+    "periode": "reel",
+    "categorie": "Numérique",
+    "zone": "amerique-nord",
+    "lieu": "Laboratoires Bell, Murray Hill (États-Unis)",
+    "lat": 40.684,
+    "lng": -74.4011,
+    "accroche": "Pourquoi un téléphone qui a perdu l'heure affiche-t-il souvent l'année 1970 ?",
+    "resume": "Le jour où le temps des ordinateurs a commencé.",
+    "description": "Au tournant des années 1970, aux laboratoires Bell, près de New York, Ken Thompson et Dennis Ritchie créent Unix, un système qui fait encore tourner une grande partie des serveurs et des téléphones. Pour donner l'heure, Unix compte simplement les secondes écoulées depuis un instant zéro : le 1er janvier 1970 à minuit. Quand une machine perd le fil, son compteur retombe à zéro… et elle se croit revenue en 1970.",
+    "anecdote": "Les vieux compteurs sur 32 bits déborderont le 19 janvier 2038 : c'est le « bug de l'an 2038 ».",
+    "liens": [
+      "iphone",
+      "tuteur-ia",
+      "musee"
+    ],
+    "modele": "/models/heure-zero.glb",
+    "image": null,
+    "alt": "Maquette d'un vieux terminal informatique beige dont l'écran noir affiche en vert « 1970 » et « 00:00:00 », avec un clavier posé devant.",
+    "credit": "Modèle 3D : équipe Contrôle Zzz...",
+    "sources": []
+  },
+  {
     "id": "ips",
     "titre": "Les cellules souches iPS",
     "annee": 2006,
@@ -849,7 +874,7 @@
     "lng": -80.2442,
     "accroche": "Et si l'on pouvait imprimer un organe au lieu d'attendre un donneur ?",
     "resume": "Un rein fabriqué avec les cellules du patient, sans risque de rejet.",
-    "description": "Des centaines de milliers de personnes attendent une greffe de rein dans le monde, et beaucoup meurent avant d'en recevoir un. En 2036, une équipe américaine greffe pour la première fois un rein imprimé en 3D, couche par couche, avec des cellules du patient lui-même, reprogrammées en cellules souches. Comme l'organe est fait de ses propres cellules, son corps ne le rejette pas : il n'aura pas besoin de médicaments antirejet toute sa vie.",
+    "description": "Des centaines de milliers de personnes attendent une greffe de rein dans le monde, et beaucoup meurent avant d'en recevoir un. En 2036, une équipe américaine greffe pour la première fois un rein imprimé en 3D, couche par couche, avec des cellules du patient lui-même, reprogrammées en cellules souches. Comme l'organe est fait de ses propres cellules, son corps ne le rejette pas : il n'aura pas besoin de médicaments antirejet toute sa vie. Le premier patient greffé, opéré en 2034, se porte toujours très bien.",
     "anecdote": "Dès 2006, une équipe de Winston-Salem avait déjà greffé à des enfants des vessies fabriquées en laboratoire à partir de leurs propres cellules.",
     "liens": [
       "ips",
@@ -1134,6 +1159,31 @@
     "modele": "/models/co2-baisse.glb",
     "image": null,
     "alt": "Maquette d'un graphique en barres colorées du CO2 qui monte pendant des années, puis redescend à partir de 2046, avec une flèche verte.",
+    "credit": "Modèle 3D : équipe Contrôle Zzz...",
+    "sources": []
+  },
+  {
+    "id": "musee",
+    "titre": "Le musée des réussites de l'Humanité",
+    "annee": 2047,
+    "periode": "futur",
+    "categorie": "Société",
+    "zone": "europe",
+    "lieu": "Saint-Nazaire (France)",
+    "lat": 47.2735,
+    "lng": -2.2138,
+    "accroche": "Qui a rangé ce musée dans sa propre collection ?",
+    "resume": "Un musée qui raconte quarante ans de réussites humaines. Vous êtes en train de le visiter.",
+    "description": "Ce musée rassemble les inventions, les découvertes et les victoires qui ont changé la vie des humains entre 2006 et 2046. Chaque objet y a sa maquette, son histoire et sa place sur la Terre. Ses portes ouvrent en 2047, à Saint-Nazaire. Vous êtes en train de le visiter.",
+    "anecdote": "Toutes ses maquettes ont été fabriquées par du code, sans jamais être modelées à la main.",
+    "liens": [
+      "accord-paris",
+      "montre-sante",
+      "co2-baisse"
+    ],
+    "modele": "/models/musee.glb",
+    "image": null,
+    "alt": "Maquette d'un petit musée à colonnes blanches et au toit gris, avec « MUSÉE » écrit au fronton, une porte indigo, et sur le toit une Terre où une épingle rouge est plantée sur la côte atlantique de la France.",
     "credit": "Modèle 3D : équipe Contrôle Zzz...",
     "sources": []
   }

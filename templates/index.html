@@ -1,21 +1,42 @@
 {% extends "base.html" %}
 
 {% block title %}Le musée des réussites de l'Humanité — Contrôle Zzz...{% endblock %}
-{% block body_class %}plein-ecran{% endblock %}
+{% block head %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
+{% endblock %}
+{% block body_class %}plein-ecran accueil-actif{% endblock %}
 {% block header %}{% endblock %}
 {% block footer %}{% endblock %}
 
 {% block content %}
   <div id="globe" class="globe" aria-hidden="true"></div>
 
-  <div class="titre-musee">
-    <h1>Bienvenu au musée des réussites de l'Humanité</h1>
-    <p>Inventions, découvertes et innovations de 2006 à 2046</p>
-  </div>
+  <section class="accueil" id="accueil" aria-labelledby="titre-accueil">
+    <div class="accueil-haut">
+      <p class="accueil-surtitre">Bienvenue au</p>
+      <h1 class="accueil-titre" id="titre-accueil">
+        <span class="accueil-titre-haut">Musée des réussites</span>
+        <span class="accueil-titre-bas">de l'Humanité</span>
+      </h1>
+    </div>
+    <div class="accueil-bas">
+      <p class="accueil-dates">2006 <span class="accueil-trait" aria-hidden="true"></span><span class="sr-only">à</span> 2046</p>
+      <p class="accueil-sous-titre">Inventions, découvertes et innovations</p>
+      <button type="button" class="bouton-entrer" id="entrer" disabled>Entrer</button>
+      <p class="accueil-chargement" id="accueil-chargement" role="status">Préparation de la planète…</p>
+    </div>
+  </section>
 
   <nav class="panneau" aria-labelledby="titre-salles">
     <div class="panneau-entete">
-      <h2 id="titre-salles">Les salles</h2>
+      <h2 id="titre-salles" tabindex="-1">Les salles</h2>
+      <button type="button" class="bouton-icone" id="rotation" aria-pressed="false" aria-label="Faire tourner la Terre" title="Faire tourner la Terre">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/>
+        </svg>
+      </button>
       <button type="button" class="bouton-icone" id="vue-ensemble" aria-label="Voir toute la Terre" title="Voir toute la Terre">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
           <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
@@ -27,7 +48,29 @@
         </svg>
       </button>
     </div>
+
+    <div class="filtres" role="search">
+      <label class="sr-only" for="recherche">Rechercher un objet par son titre</label>
+      <input type="search" id="recherche" class="champ" placeholder="Rechercher un titre…" autocomplete="off">
+      <details class="filtres-plus">
+        <summary>Filtres</summary>
+        <fieldset class="filtre-annees">
+          <legend>Années</legend>
+          <label>de <input type="number" id="annee-min" class="champ" inputmode="numeric"></label>
+          <label>à <input type="number" id="annee-max" class="champ" inputmode="numeric"></label>
+        </fieldset>
+        <label class="filtre-categorie">Catégorie
+          <select id="categorie" class="champ"><option value="">Toutes</option></select>
+        </label>
+      </details>
+      <div class="filtres-etat">
+        <p id="nombre-resultats" role="status"></p>
+        <button type="button" class="bouton-lien" id="effacer-filtres" hidden>Effacer</button>
+      </div>
+    </div>
+
     <div id="liste-salles"><p>Chargement des salles…</p></div>
+    <ul class="salle-objets resultats" id="resultats" aria-labelledby="nombre-resultats" hidden></ul>
   </nav>
 
   <button type="button" class="onglet-salles" id="ouvrir-panneau" aria-label="Afficher les salles" title="Afficher les salles" hidden>
@@ -61,7 +104,17 @@
     <article class="fiche-texte">
       <h2 id="fiche-titre" tabindex="-1"></h2>
       <p class="fiche-meta" id="fiche-meta"></p>
-      <p id="fiche-resume"></p>
+      <p class="fiche-accroche" id="fiche-accroche"></p>
+      <p id="fiche-description"></p>
+      <aside class="fiche-anecdote" id="fiche-anecdote" aria-labelledby="titre-anecdote">
+        <h3 id="titre-anecdote">Le saviez-vous ?</h3>
+        <p id="fiche-anecdote-texte"></p>
+      </aside>
+      <section class="fiche-liens" id="fiche-liens" aria-labelledby="titre-liens">
+        <h3 id="titre-liens">Voir aussi</h3>
+        <ul class="salle-objets" id="liste-liens"></ul>
+      </section>
+      <p class="fiche-sources" id="fiche-sources"></p>
       <form method="dialog">
         <button type="submit" class="bouton-fermer">Fermer</button>
       </form>
