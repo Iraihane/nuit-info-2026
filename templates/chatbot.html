@@ -1,14 +1,12 @@
-<!-- Lien vers le CSS et le JS (dans le dossier public/) -->
 <link rel="stylesheet" href="/css/chatbot.css">
-<!-- Bouton rond flottant en bas à droite -->
+
 <button id="chat-toggle" aria-label="Ouvrir l'interrogatoire">🕵️</button>
 
-<!-- Fenêtre du chatbot (cachée par défaut) -->
 <div id="chat-window" class="chat-hidden">
     <div id="chat-header">
-        <span> Détective Anti-IA</span>
+        <span>🕵️ Détective Anti-IA</span>
         <span id="chat-status">Tour 1/6 • IA: 50%</span>
-        <button id="chat-close">✕</button>
+        <button id="chat-close" aria-label="Quitter l'interrogatoire">✕</button>
     </div>
 
     <div id="chat-messages">
@@ -16,6 +14,8 @@
             Halte là ! Avant d'aller plus loin, prouve-moi que tu es humain. Qui es-tu ?
         </div>
     </div>
+
+    <button id="chat-restart" class="chat-hidden" type="button">🔄 Nouvel interrogatoire</button>
 
     <form id="chat-form">
         <input type="text" id="chat-input" placeholder="Réponds au détective..." autocomplete="off" required>

@@ -1,12 +1,13 @@
-// État de la partie
 let historique = [];
 let score = 50;
 let tour = 1;
 let termine = false;
 
-// Éléments HTML
+const MESSAGE_ACCUEIL = "Halte là ! Avant d'aller plus loin, prouve-moi que tu es humain. Qui es-tu ?";
+
 const btnToggle = document.getElementById("chat-toggle");
 const btnClose = document.getElementById("chat-close");
+const btnRestart = document.getElementById("chat-restart");
 const fenetre = document.getElementById("chat-window");
 const zoneMessages = document.getElementById("chat-messages");
 const formulaire = document.getElementById("chat-form");
@@ -14,7 +15,6 @@ const champTexte = document.getElementById("chat-input");
 const btnEnvoyer = document.getElementById("chat-send");
 const statut = document.getElementById("chat-status");
 
-// Ouvrir / fermer la fenêtre
 btnToggle.addEventListener("click", () => {
     fenetre.classList.toggle("chat-hidden");
 });
@@ -23,7 +23,24 @@ btnClose.addEventListener("click", () => {
     fenetre.classList.add("chat-hidden");
 });
 
-// Fonction pour ajouter une bulle de message dans le chat
+btnRestart.addEventListener("click", () => {
+    historique = [];
+    score = 50;
+    tour = 1;
+    termine = false;
+
+    zoneMessages.innerHTML = "";
+    ajouterMessage(MESSAGE_ACCUEIL, "msg-bot");
+
+    statut.textContent = "Tour 1/6 • IA: 50%";
+    champTexte.disabled = false;
+    btnEnvoyer.disabled = false;
+    champTexte.value = "";
+    champTexte.placeholder = "Réponds au détective...";
+    btnRestart.classList.add("chat-hidden");
+    champTexte.focus();
+});
+
 function ajouterMessage(texte, classe) {
     const div = document.createElement("div");
     div.className = classe;
@@ -32,7 +49,15 @@ function ajouterMessage(texte, classe) {
     zoneMessages.scrollTop = zoneMessages.scrollHeight;
 }
 
-// Envoi du message au serveur Flask
+function afficherChargement() {
+    const div = document.createElement("div");
+    div.className = "msg-bot typing-indicator";
+    div.innerHTML = "<span></span><span></span><span></span>";
+    zoneMessages.appendChild(div);
+    zoneMessages.scrollTop = zoneMessages.scrollHeight;
+    return div;
+}
+
 formulaire.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (termine) return;
@@ -40,10 +65,11 @@ formulaire.addEventListener("submit", async (e) => {
     const message = champTexte.value.trim();
     if (message === "") return;
 
-    // Affiche le message du joueur et bloque le bouton pendant le chargement
     ajouterMessage(message, "msg-user");
     champTexte.value = "";
     btnEnvoyer.disabled = true;
+
+    const bulleChargement = afficherChargement();
 
     try {
         const reponse = await fetch("/api/detective", {
@@ -58,20 +84,28 @@ formulaire.addEventListener("submit", async (e) => {
         });
 
         const data = await reponse.json();
+        bulleChargement.remove();
 
-        // Met à jour l'historique et les stats
+        if (data.indisponible) {
+            ajouterMessage(data.reponse, "msg-bot");
+            btnEnvoyer.disabled = false;
+            champTexte.focus();
+            return;
+        }
+
         historique.push({ role: "user", content: message });
         historique.push({ role: "assistant", content: data.reponse });
         score = data.score;
         termine = data.termine;
 
-        // Affiche la réponse du détective
         ajouterMessage(data.reponse, "msg-bot");
 
         if (termine) {
             statut.textContent = "Verdict • IA: " + score + "%";
             champTexte.disabled = true;
+            btnEnvoyer.disabled = true;
             champTexte.placeholder = "Interrogatoire terminé.";
+            btnRestart.classList.remove("chat-hidden");
         } else {
             tour = tour + 1;
             statut.textContent = "Tour " + tour + "/6 • IA: " + score + "%";
@@ -79,6 +113,7 @@ formulaire.addEventListener("submit", async (e) => {
             champTexte.focus();
         }
     } catch (erreur) {
+        bulleChargement.remove();
         ajouterMessage("Erreur de connexion au QG du détective.", "msg-bot");
         btnEnvoyer.disabled = false;
     }
