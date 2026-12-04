@@ -3,7 +3,8 @@ import json
 import os
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, request
+from chatbot.chatbot import repondre_detective
 
 ON_VERCEL = bool(os.environ.get("VERCEL"))
 DATA_DIR = Path(__file__).parent / "data"
@@ -30,6 +31,12 @@ def lire_json(nom):
 def index():
     return render_template("index.html")
 
+@app.post("/api/detective")
+def api_detective():
+    data = request.get_json() or {}
+    resultat = repondre_detective(data)
+    return jsonify(resultat)
+  
 @app.get("/api/zones")
 def api_zones():
     """zones.json range les zones par id ({"europe": {...}}) ; la page attend une liste avec l'id dedans."""
@@ -37,7 +44,6 @@ def api_zones():
     if isinstance(zones, dict):
         zones = [{"id": id_zone, **zone} for id_zone, zone in zones.items()]
     return jsonify(zones)
-
 
 @app.get("/api/objets")
 def api_objets():
