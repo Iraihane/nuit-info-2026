@@ -1,0 +1,293 @@
+// Page d'accueil : globe plein écran, panneau des salles et fiche objet.
+
+// --- Réglages ----------------------------------------------------------------
+const TAILLE_TERRE_DEPART = 0.85; 
+const SEUIL_OBJETS = 1.1; 
+const SEUIL_TUILES = 1.5; // en dessous, tuiles nettes à la place de l'image NASA
+const ALTITUDE_MIN = 0.1; // zoom max : au-delà, les tuiles NASA deviennent floues
+const ALTITUDE_SALLE = 0.8;
+const ALTITUDE_OBJET = 0.4;
+const VITESSE_ROTATION = 0.3;
+
+const URL_ZONES = "/api/zones";
+const URL_OBJETS = "/api/objets";
+
+const CDN = "https://cdn.jsdelivr.net/npm";
+const GLOBE_GL = `${CDN}/globe.gl@2.46.2/dist/globe.gl.min.js`;
+const MODEL_VIEWER = `${CDN}/@google/model-viewer@4.4.0/dist/model-viewer.min.js`;
+const IMAGES = `${CDN}/three-globe@2.45.7/example/img`; // images NASA (domaine public)
+const TUILES = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8";
+const NIVEAU_MAX_TUILES = 8;
+// --- Préparation ---------------------------------------------------------------
+const mouvementReduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grandEcran = window.matchMedia("(min-width: 48rem)"); // même seuil que style.css
+const DUREE = mouvementReduit ? 0 : 1500;
+
+const conteneur = document.getElementById("globe");
+const panneau = document.querySelector(".panneau");
+const titre = document.querySelector(".titre-musee");
+const listeSalles = document.getElementById("liste-salles");
+const boutonVueEnsemble = document.getElementById("vue-ensemble");
+const boutonFermerPanneau = document.getElementById("fermer-panneau");
+const boutonOuvrirPanneau = document.getElementById("ouvrir-panneau");
+const message = document.getElementById("globe-message");
+const fiche = document.getElementById("fiche");
+const emplacementModele = document.getElementById("fiche-modele");
+
+let globe = null; // reste null si le globe ne peut pas s'afficher
+let modelViewer = null;
+
+// --- Données --------------------------------------------------------------------
+async function chargerJson(url) {
+  const reponse = await fetch(url);
+  if (!reponse.ok) throw new Error(`${url} : erreur ${reponse.status}`);
+  return reponse.json();
+}
+
+let zones = [];
+let objets = [];
+try {
+  [zones, objets] = await Promise.all([chargerJson(URL_ZONES), chargerJson(URL_OBJETS)]);
+} catch (erreur) {
+  console.error(erreur);
+  listeSalles.textContent = "Impossible de charger les salles du musée.";
+}
+const zonesParId = new Map(zones.map((zone) => [zone.id, zone]));
+const objetsParId = new Map(objets.map((objet) => [objet.id, objet]));
+const objetsDeLaSalle = (id) => objets.filter((objet) => objet.zone === id);
+
+// --- Caméra ---------------------------------------------------------------------
+function viser({ lat, lng }, altitude) {
+  if (!globe) return;
+  globe.controls().autoRotate = false;
+  globe.pointOfView({ lat, lng, altitude }, DUREE);
+}
+
+function allerDansSalle(id) {
+  const zone = zonesParId.get(id);
+  if (zone) viser(zone, Math.min(zone.altitude ?? ALTITUDE_SALLE, SEUIL_OBJETS * 0.9));
+}
+
+const panneauOuvert = () => !document.body.classList.contains("panneau-ferme");
+function espaceLibre() {
+  const t = titre.getBoundingClientRect();
+  const [gauche, droite, haut, bas] = grandEcran.matches
+    ? [0, panneau.offsetLeft, 0, window.innerHeight]
+    : [0, window.innerWidth, t.bottom, panneau.offsetTop];
+  return {
+    largeur: droite - gauche,
+    hauteur: bas - haut,
+    decalage: [(gauche + droite - window.innerWidth) / 2, (haut + bas - window.innerHeight) / 2],
+  };
+}
+
+// Altitude pour que la Terre entière occupe TAILLE_TERRE_DEPART de l'espace libre.
+function altitudeVueEnsemble() {
+  const { largeur, hauteur } = espaceLibre();
+  const demiChamp = ((globe.camera().fov / 2) * Math.PI) / 180;
+  const t = ((TAILLE_TERRE_DEPART * Math.min(largeur, hauteur)) / window.innerHeight) * Math.tan(demiChamp);
+  return 1 / Math.sin(Math.atan(t)) - 1;
+}
+
+// --- Panneau des salles ----------------------------------------------------------
+function construirePanneau() {
+  if (!zones.length) {
+    listeSalles.textContent = "Les salles arrivent bientôt.";
+    return;
+  }
+  const modeleSalle = document.getElementById("modele-salle");
+  const modeleObjet = document.getElementById("modele-objet");
+
+  listeSalles.replaceChildren(
+    ...zones.map((zone) => {
+      const salle = modeleSalle.content.firstElementChild.cloneNode(true);
+      const contenu = objetsDeLaSalle(zone.id);
+      salle.dataset.zone = zone.id;
+      salle.querySelector(".salle-nom").textContent = zone.nom;
+      salle.querySelector(".salle-nombre").textContent = contenu.length;
+      const description = salle.querySelector(".salle-description");
+      if (zone.description) description.textContent = zone.description;
+      else description.remove();
+
+      for (const objet of contenu) {
+        const ligne = modeleObjet.content.firstElementChild.cloneNode(true);
+        const bouton = ligne.querySelector("button");
+        bouton.dataset.objet = objet.id;
+        bouton.querySelector(".objet-titre").textContent = objet.titre;
+        bouton.querySelector(".annee").textContent = objet.annee;
+        salle.querySelector(".salle-objets").append(ligne);
+      }
+      // Ouvrir une salle emmène la caméra (une seule salle ouverte à la fois).
+      salle.addEventListener("toggle", () => {
+        if (salle.open) allerDansSalle(zone.id);
+      });
+      return salle;
+    }),
+  );
+}
+
+// Clic sur une salle du globe : on l'ouvre dans le panneau.
+function ouvrirSalle(id) {
+  const salle = listeSalles.querySelector(`[data-zone="${CSS.escape(id)}"]`);
+  if (!salle) return allerDansSalle(id);
+  if (salle.open) allerDansSalle(id);
+  else salle.open = true;
+  salle.scrollIntoView({ block: "nearest", behavior: mouvementReduit ? "auto" : "smooth" });
+}
+
+boutonVueEnsemble.addEventListener("click", () => {
+  listeSalles.querySelectorAll("details[open]").forEach((salle) => (salle.open = false));
+  const { lat, lng } = globe.pointOfView();
+  viser({ lat, lng }, altitudeVueEnsemble());
+});
+
+function afficherPanneau(ouvert) {
+  document.body.classList.toggle("panneau-ferme", !ouvert);
+  boutonOuvrirPanneau.hidden = ouvert;
+}
+
+boutonFermerPanneau.addEventListener("click", () => {
+  afficherPanneau(false);
+  boutonOuvrirPanneau.focus();
+});
+boutonOuvrirPanneau.addEventListener("click", () => {
+  afficherPanneau(true);
+  boutonFermerPanneau.focus();
+});
+
+// --- Fiche objet ----------------------------------------------------------------
+function afficherModele(objet) {
+  modelViewer ??= import(MODEL_VIEWER); // chargé une seule fois, au premier modèle ouvert
+  modelViewer.catch(() => {
+    emplacementModele.textContent = "Le modèle 3D n'a pas pu être chargé.";
+  });
+
+  const viewer = document.createElement("model-viewer");
+  viewer.setAttribute("src", `/models/${encodeURIComponent(objet.modele)}`);
+  viewer.setAttribute("alt", objet.alt ?? objet.titre);
+  viewer.setAttribute("camera-controls", "");
+  viewer.setAttribute("touch-action", "pan-y");
+  viewer.setAttribute("shadow-intensity", "1");
+  if (!mouvementReduit) viewer.setAttribute("auto-rotate", "");
+  viewer.addEventListener("error", () => {
+    emplacementModele.textContent = "Le modèle 3D n'a pas pu être chargé.";
+  });
+  emplacementModele.append(viewer);
+}
+
+function ouvrirFiche(id) {
+  const objet = objetsParId.get(id);
+  if (!objet) return;
+  document.getElementById("fiche-titre").textContent = objet.titre;
+  document.getElementById("fiche-meta").textContent = [objet.annee, objet.lieu].filter(Boolean).join(" · ");
+  document.getElementById("fiche-resume").textContent = objet.resume;
+  emplacementModele.replaceChildren();
+  if (objet.modele) afficherModele(objet);
+  afficherPanneau(false);
+  viser(objet, ALTITUDE_OBJET);
+  fiche.show(); 
+  document.getElementById("fiche-titre").focus(); 
+}
+
+fiche.addEventListener("close", () => {
+  emplacementModele.replaceChildren();
+  if (document.activeElement === document.body && !panneauOuvert()) boutonOuvrirPanneau.focus();
+});
+
+document.addEventListener("keydown", (evenement) => {
+  if (evenement.key === "Escape" && fiche.open) fiche.close();
+});
+
+listeSalles.addEventListener("click", (evenement) => {
+  const bouton = evenement.target.closest("[data-objet]");
+  if (bouton) ouvrirFiche(bouton.dataset.objet);
+});
+
+// --- Repères : les salles de loin, les objets de près -----------------------------
+const reperesSalles = zones.map((zone) => ({ ...zone, type: "salle", nombre: objetsDeLaSalle(zone.id).length }));
+const reperesObjets = objets.map((objet) => ({ ...objet, type: "objet" }));
+let reperesAffiches = null;
+
+function choisirReperes(altitude) {
+  const voulu = altitude < SEUIL_OBJETS ? "objets" : "salles";
+  if (voulu === reperesAffiches) return;
+  reperesAffiches = voulu;
+  globe.htmlElementsData(voulu === "objets" ? reperesObjets : reperesSalles);
+}
+
+function creerRepere(donnee) {
+  const bouton = document.createElement("button");
+  bouton.type = "button";
+  bouton.tabIndex = -1; // au clavier, on passe par le panneau
+  if (donnee.type === "objet") {
+    bouton.className = "repere";
+    bouton.dataset.titre = `${donnee.titre} (${donnee.annee})`;
+    bouton.addEventListener("click", () => ouvrirFiche(donnee.id));
+    return bouton;
+  }
+  bouton.className = "repere-salle";
+  const nom = document.createElement("span");
+  nom.className = "repere-salle-nom";
+  nom.textContent = donnee.nom;
+  const nombre = document.createElement("span");
+  nombre.className = "repere-salle-nombre";
+  nombre.textContent = donnee.nombre;
+  bouton.append(nom, nombre);
+  bouton.addEventListener("click", () => ouvrirSalle(donnee.id));
+  return bouton;
+}
+
+// --- Surface : une image NASA de loin, des tuiles NASA nettes de près ----------------
+const urlTuile = (x, y, niveau) => `${TUILES}/${niveau}/${y}/${x}.jpeg`;
+let tuilesActives = false;
+
+function choisirSurface(altitude) {
+  const voulu = altitude < SEUIL_TUILES;
+  if (voulu === tuilesActives) return;
+  tuilesActives = voulu;
+  globe.globeTileEngineUrl(voulu ? urlTuile : null);
+}
+
+// --- Création du globe -------------------------------------------------------------
+function ajusterTaille() {
+  globe.width(window.innerWidth).height(window.innerHeight).globeOffset(espaceLibre().decalage);
+}
+
+construirePanneau();
+
+try {
+  await import(GLOBE_GL); // crée window.Globe
+  globe = new window.Globe(conteneur, { animateIn: !mouvementReduit })
+    .globeImageUrl(`${IMAGES}/earth-blue-marble.jpg`)
+    .bumpImageUrl(`${IMAGES}/earth-topology.png`) // relief
+    .backgroundImageUrl(`${IMAGES}/night-sky.png`)
+    .globeTileEngineMaxLevel(NIVEAU_MAX_TUILES)
+    .htmlElement(creerRepere)
+    .htmlTransitionDuration(0)
+    .onZoom(({ altitude }) => {
+      choisirReperes(altitude);
+      choisirSurface(altitude);
+    });
+
+  ajusterTaille();
+  window.addEventListener("resize", ajusterTaille);
+
+  const altitudeDepart = altitudeVueEnsemble();
+  globe.pointOfView({ lat: 25, lng: 10, altitude: altitudeDepart });
+  choisirReperes(altitudeDepart);
+  choisirSurface(altitudeDepart);
+
+  const controles = globe.controls();
+  controles.autoRotate = !mouvementReduit;
+  controles.autoRotateSpeed = VITESSE_ROTATION;
+  controles.minDistance = globe.getGlobeRadius() * (1 + ALTITUDE_MIN);
+  controles.addEventListener("start", () => {
+    controles.autoRotate = false; // l'utilisateur prend la main
+  });
+  message.textContent = "";
+} catch (erreur) {
+  console.error(erreur);
+  globe = null;
+  message.textContent = "Le globe 3D ne peut pas s'afficher sur cet appareil. Le panneau des salles reste disponible.";
+  boutonVueEnsemble.hidden = true;
+}
