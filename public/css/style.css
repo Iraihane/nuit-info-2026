@@ -438,6 +438,7 @@ body.plein-ecran {
 .fiche-modele model-viewer.apparu { opacity: 1; scale: 1; translate: 0 0; }
 /* Pas de cadre au clic sur la maquette ; il reste visible au clavier. */
 .fiche-modele model-viewer:focus:not(:focus-visible) { outline: none; }
+.fiche-modele model-viewer::part(default-progress-bar) { display: none; }
 
 /* Si on rouvre les salles pendant la fiche, la description se décale à gauche du panneau. */
 @media (width >= 48rem) {
