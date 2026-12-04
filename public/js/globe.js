@@ -560,6 +560,10 @@ try {
   // (les tuiles restantes continuent de se charger pendant la visite).
   const delaiMax = new Promise((fini) => setTimeout(fini, 6000));
   Promise.race([Promise.all([globePret, tuilesPretes]), delaiMax]).then(ouvrirLaPorte);
+  window.museeGlobe = globe; // réutilisé par voyage.js
+  window.museeOuvrirFiche = ouvrirFiche;
+  window.museeChoisirReperes = choisirReperes;
+  window.dispatchEvent(new CustomEvent("musee:globe-pret"));
 } catch (erreur) {
   console.error(erreur);
   globe = null;
