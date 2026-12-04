@@ -408,6 +408,19 @@ function choisirSurface(altitude) {
   globe.globeTileEngineUrl(voulu ? urlTuile : null);
 }
 
+// Sous les tuiles, globe.gl pose une sphère noire : une tuile lente ou en échec (jamais retentée)
+// laisse un trou noir, voire toute la planète noire. On l'habille de l'image NASA du globe.
+function habillerFondDesTuiles() {
+  const image = globe.globeMaterial();
+  const rayonFond = globe.getGlobeRadius() * 0.99; // rayon de la sphère noire dans globe.gl
+  globe.scene().traverse((objet) => {
+    if (objet.isMesh && objet.material !== image && Math.abs(objet.geometry.parameters?.radius - rayonFond) < 1e-6) {
+      objet.material = image; // même image et même relief que le globe
+      objet.rotation.y = -Math.PI / 2; // globe.gl tourne son globe d'un quart de tour
+    }
+  });
+}
+
 // --- Accueil : préchargement, puis zoom d'entrée --------------------------------------
 const progression = { globe: 0, tuiles: 0 };
 function afficherProgression() {
@@ -518,6 +531,7 @@ try {
     .htmlElement(creerRepere)
     .htmlTransitionDuration(0)
     .onGlobeReady(() => {
+      habillerFondDesTuiles();
       progression.globe = 1;
       afficherProgression();
       signalerGlobePret();
