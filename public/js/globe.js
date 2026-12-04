@@ -33,6 +33,14 @@ const boutonOuvrirPanneau = document.getElementById("ouvrir-panneau");
 const message = document.getElementById("globe-message");
 const fiche = document.getElementById("fiche");
 const emplacementModele = document.getElementById("fiche-modele");
+const modeleObjet = document.getElementById("modele-objet");
+const champRecherche = document.getElementById("recherche");
+const champAnneeMin = document.getElementById("annee-min");
+const champAnneeMax = document.getElementById("annee-max");
+const choixCategorie = document.getElementById("categorie");
+const nombreResultats = document.getElementById("nombre-resultats");
+const boutonEffacer = document.getElementById("effacer-filtres");
+const listeResultats = document.getElementById("resultats");
 
 let globe = null; // reste null si le globe ne peut pas s'afficher
 let modelViewer = null;
@@ -90,13 +98,22 @@ function altitudeVueEnsemble() {
 }
 
 // --- Panneau des salles ----------------------------------------------------------
+// Une ligne « titre … année » qui ouvre la fiche de l'objet (salles, résultats, « Voir aussi »).
+function ligneObjet(objet) {
+  const ligne = modeleObjet.content.firstElementChild.cloneNode(true);
+  const bouton = ligne.querySelector("button");
+  bouton.dataset.objet = objet.id;
+  bouton.querySelector(".objet-titre").textContent = objet.titre;
+  bouton.querySelector(".annee").textContent = objet.annee;
+  return ligne;
+}
+
 function construirePanneau() {
   if (!zones.length) {
     listeSalles.textContent = "Les salles arrivent bientôt.";
     return;
   }
   const modeleSalle = document.getElementById("modele-salle");
-  const modeleObjet = document.getElementById("modele-objet");
 
   listeSalles.replaceChildren(
     ...zones.map((zone) => {
@@ -109,14 +126,7 @@ function construirePanneau() {
       if (zone.description) description.textContent = zone.description;
       else description.remove();
 
-      for (const objet of contenu) {
-        const ligne = modeleObjet.content.firstElementChild.cloneNode(true);
-        const bouton = ligne.querySelector("button");
-        bouton.dataset.objet = objet.id;
-        bouton.querySelector(".objet-titre").textContent = objet.titre;
-        bouton.querySelector(".annee").textContent = objet.annee;
-        salle.querySelector(".salle-objets").append(ligne);
-      }
+      salle.querySelector(".salle-objets").append(...contenu.map(ligneObjet));
       // Ouvrir une salle emmène la caméra (une seule salle ouverte à la fois).
       salle.addEventListener("toggle", () => {
         if (salle.open) allerDansSalle(zone.id);
@@ -163,24 +173,54 @@ function afficherModele(objet) {
   });
 
   const viewer = document.createElement("model-viewer");
-  viewer.setAttribute("src", `/models/${encodeURIComponent(objet.modele)}`);
+  viewer.setAttribute("src", objet.modele); // chemin complet dans objets.json, ex. « /models/ips.glb »
   viewer.setAttribute("alt", objet.alt ?? objet.titre);
   viewer.setAttribute("camera-controls", "");
   viewer.setAttribute("touch-action", "pan-y");
   viewer.setAttribute("shadow-intensity", "1");
   if (!mouvementReduit) viewer.setAttribute("auto-rotate", "");
+  viewer.addEventListener("load", () => viewer.classList.add("apparu")); // lance l'animation d'apparition
   viewer.addEventListener("error", () => {
     emplacementModele.textContent = "Le modèle 3D n'a pas pu être chargé.";
   });
   emplacementModele.append(viewer);
 }
 
+// Liens vers les sources, affichés avec le seul nom du site.
+function afficherSources(sources) {
+  const zone = document.getElementById("fiche-sources");
+  const liens = sources
+    .filter((url) => /^https?:\/\//.test(url))
+    .map((url) => {
+      const lien = document.createElement("a");
+      lien.href = url;
+      lien.target = "_blank";
+      lien.rel = "noopener";
+      lien.textContent = url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0];
+      return lien;
+    });
+  zone.replaceChildren(liens.length > 1 ? "Sources : " : "Source : ", ...liens.flatMap((lien, i) => (i ? [", ", lien] : [lien])));
+  zone.hidden = !liens.length;
+}
+
+// « reel » (2006-2026) n'a pas d'étiquette ; les autres sont imaginés.
+const PERIODES = { anticipation: "Anticipation", futur: "Futur imaginé" };
+
 function ouvrirFiche(id) {
   const objet = objetsParId.get(id);
   if (!objet) return;
-  document.getElementById("fiche-titre").textContent = objet.titre;
-  document.getElementById("fiche-meta").textContent = [objet.annee, objet.lieu].filter(Boolean).join(" · ");
-  document.getElementById("fiche-resume").textContent = objet.resume;
+  const remplir = (idElement, texte) => (document.getElementById(idElement).textContent = texte ?? "");
+  remplir("fiche-titre", objet.titre);
+  remplir("fiche-meta", [objet.annee, objet.lieu, objet.categorie, PERIODES[objet.periode]].filter(Boolean).join(" · "));
+  remplir("fiche-accroche", objet.accroche);
+  remplir("fiche-description", objet.description ?? objet.resume);
+  remplir("fiche-anecdote-texte", objet.anecdote);
+  document.getElementById("fiche-anecdote").hidden = !objet.anecdote;
+  const liens = (objet.liens ?? []).map((idLien) => objetsParId.get(idLien)).filter(Boolean);
+  document.getElementById("liste-liens").replaceChildren(...liens.map(ligneObjet));
+  document.getElementById("fiche-liens").hidden = !liens.length;
+  afficherSources(objet.sources ?? []);
+  fiche.querySelector(".fiche-texte").scrollTop = 0; // en venant d'un « Voir aussi », on repart du haut
   emplacementModele.replaceChildren();
   if (objet.modele) afficherModele(objet);
   afficherPanneau(false);
@@ -198,21 +238,88 @@ document.addEventListener("keydown", (evenement) => {
   if (evenement.key === "Escape" && fiche.open) fiche.close();
 });
 
-listeSalles.addEventListener("click", (evenement) => {
+document.addEventListener("click", (evenement) => {
   const bouton = evenement.target.closest("[data-objet]");
   if (bouton) ouvrirFiche(bouton.dataset.objet);
 });
 
-// --- Repères : les salles de loin, les objets de près -----------------------------
-const reperesSalles = zones.map((zone) => ({ ...zone, type: "salle", nombre: objetsDeLaSalle(zone.id).length }));
-const reperesObjets = objets.map((objet) => ({ ...objet, type: "objet" }));
+// --- Recherche et filtres -----------------------------------------------------------
+const simplifier = (texte) => texte.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+let idsVisibles = new Set(objets.map((objet) => objet.id));
+
+function preparerFiltres() {
+  if (!objets.length) return;
+  const annees = objets.map((objet) => objet.annee);
+  for (const champ of [champAnneeMin, champAnneeMax]) {
+    champ.min = Math.min(...annees);
+    champ.max = Math.max(...annees);
+  }
+  champAnneeMin.placeholder = champAnneeMin.min;
+  champAnneeMax.placeholder = champAnneeMax.max;
+  const categories = [...new Set(objets.map((objet) => objet.categorie).filter(Boolean))];
+  categories.sort((a, b) => a.localeCompare(b, "fr"));
+  choixCategorie.append(...categories.map((categorie) => new Option(categorie, categorie)));
+}
+
+// Dès qu'un filtre est actif, la liste des résultats (triés par année) remplace les salles.
+function appliquerFiltres() {
+  const texte = simplifier(champRecherche.value.trim());
+  const min = Number(champAnneeMin.value) || -Infinity; // champ vide : pas de limite
+  const max = Number(champAnneeMax.value) || Infinity;
+  const categorie = choixCategorie.value;
+  const trouves = objets.filter(
+    (objet) =>
+      simplifier(objet.titre).includes(texte) &&
+      objet.annee >= min &&
+      objet.annee <= max &&
+      (!categorie || objet.categorie === categorie),
+  );
+  idsVisibles = new Set(trouves.map((objet) => objet.id));
+
+  const actif = Boolean(texte || champAnneeMin.value || champAnneeMax.value || categorie);
+  listeSalles.hidden = actif;
+  listeResultats.hidden = !actif;
+  boutonEffacer.hidden = !actif;
+  const n = trouves.length;
+  nombreResultats.textContent = !actif ? "" : n ? `${n} résultat${n > 1 ? "s" : ""}` : "Aucun objet ne correspond.";
+  trouves.sort((a, b) => a.annee - b.annee || a.titre.localeCompare(b.titre, "fr"));
+  listeResultats.replaceChildren(...(actif ? trouves : []).map(ligneObjet));
+  rafraichirReperes();
+}
+
+for (const champ of [champRecherche, champAnneeMin, champAnneeMax, choixCategorie]) {
+  champ.addEventListener("input", appliquerFiltres);
+}
+boutonEffacer.addEventListener("click", () => {
+  champRecherche.value = champAnneeMin.value = champAnneeMax.value = choixCategorie.value = "";
+  appliquerFiltres();
+  champRecherche.focus();
+});
+
+// --- Repères : les salles de loin, les objets de près (seulement ceux des filtres) ----
+const tousReperesObjets = objets.map((objet) => ({ ...objet, type: "objet" }));
 let reperesAffiches = null;
 
-function choisirReperes(altitude) {
+function reperes(niveau) {
+  if (niveau === "objets") return tousReperesObjets.filter((repere) => idsVisibles.has(repere.id));
+  return zones
+    .map((zone) => ({
+      ...zone,
+      type: "salle",
+      nombre: objetsDeLaSalle(zone.id).filter((objet) => idsVisibles.has(objet.id)).length,
+    }))
+    .filter((repere) => repere.nombre > 0);
+}
+
+function choisirReperes(altitude, forcer = false) {
   const voulu = altitude < SEUIL_OBJETS ? "objets" : "salles";
-  if (voulu === reperesAffiches) return;
+  if (voulu === reperesAffiches && !forcer) return;
   reperesAffiches = voulu;
-  globe.htmlElementsData(voulu === "objets" ? reperesObjets : reperesSalles);
+  globe.htmlElementsData(reperes(voulu));
+}
+
+function rafraichirReperes() {
+  if (globe) choisirReperes(globe.pointOfView().altitude, true);
 }
 
 function creerRepere(donnee) {
@@ -254,6 +361,7 @@ function ajusterTaille() {
 }
 
 construirePanneau();
+preparerFiltres();
 
 try {
   await import(GLOBE_GL); // crée window.Globe

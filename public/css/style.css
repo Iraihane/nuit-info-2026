@@ -94,7 +94,7 @@ body.plein-ecran {
 .globe { position: fixed; inset: 0; }
 
 /* Panneaux semi-transparents par-dessus le globe. */
-.titre-musee, .panneau, .attribution, .globe-message, .onglet-salles, .fiche-texte, .fiche-modele {
+.titre-musee, .panneau, .attribution, .globe-message, .onglet-salles, .fiche-texte {
   position: fixed;
   z-index: 1;
   margin: 0;
@@ -228,6 +228,49 @@ body.plein-ecran {
 .bouton-objet:hover { background: rgb(255 255 255 / 0.08); }
 .annee { color: var(--muted); font-variant-numeric: tabular-nums; }
 
+/* Recherche et filtres, en haut du panneau. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.filtres { display: grid; gap: 0.4rem; margin-bottom: 0.5rem; }
+.champ {
+  width: 100%;
+  min-width: 0;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--fg);
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: var(--radius);
+}
+.champ::placeholder { color: rgb(255 255 255 / 0.6); }
+.filtres-plus summary { font-size: 0.8rem; color: var(--muted); cursor: pointer; }
+.filtres-plus[open] summary { margin-bottom: 0.4rem; }
+.filtre-annees { display: flex; gap: 0.5rem; margin: 0 0 0.4rem; padding: 0; border: 0; }
+.filtre-annees legend { padding: 0; margin-bottom: 0.2rem; }
+.filtre-annees legend, .filtre-annees label, .filtre-categorie { font-size: 0.8rem; color: var(--muted); }
+.filtre-annees label { display: flex; flex: 1; align-items: center; gap: 0.35rem; }
+.filtre-categorie { display: grid; gap: 0.2rem; }
+.filtres-etat { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.filtres-etat p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.bouton-lien {
+  padding: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.resultats { padding-top: 0.4rem; border-top: 1px solid rgb(255 255 255 / 0.1); }
+
 /* Boutons discrets : contour fin, fond transparent. */
 .bouton-icone, .bouton-fermer {
   font: inherit;
@@ -351,7 +394,38 @@ body.plein-ecran {
 .fiche-texte h2 { margin: 0 0 0.25rem; }
 .fiche-texte h2:focus { outline: none; } /* focus posé par le code, pas par l'utilisateur */
 .fiche-meta { margin-top: 0; color: var(--muted); }
+.fiche-texte p:empty { display: none; }
+.fiche-accroche { font-style: italic; color: var(--muted); }
+.fiche-anecdote {
+  margin: 1rem 0;
+  padding: 0.6rem 0.8rem;
+  background: rgb(255 255 255 / 0.06);
+  border-left: 3px solid #f59e0b;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.fiche-anecdote h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fbbf24;
+}
+.fiche-anecdote p { margin: 0; font-size: 0.9rem; }
+.fiche-liens h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.fiche-sources { font-size: 0.8rem; color: var(--muted); }
+.fiche-sources a { color: var(--accent); }
+/* Sans cadre ni flou : le modèle flotte directement au-dessus de la Terre. */
 .fiche-modele {
+  position: fixed;
+  z-index: 1;
+  margin: 0;
+  text-shadow: 0 1px 3px #000; /* message d'erreur lisible sur la carte */
   left: 1rem;
   width: min(26rem, 30vw);
   height: min(26rem, 100dvh - 11rem);
@@ -361,7 +435,16 @@ body.plein-ecran {
   text-align: center;
 }
 .fiche-modele:empty { display: none; }
-.fiche-modele model-viewer { width: 100%; height: 100%; }
+/* Apparition : le modèle monte en grossissant, avec un léger rebond, une fois chargé. */
+.fiche-modele model-viewer {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  scale: 0.6;
+  translate: 0 2rem;
+  transition: opacity 0.4s ease-out, scale 0.7s cubic-bezier(0.34, 1.56, 0.64, 1), translate 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.fiche-modele model-viewer.apparu { opacity: 1; scale: 1; translate: 0 0; }
 
 /* Si on rouvre les salles pendant la fiche, la description se décale à gauche du panneau. */
 @media (width >= 48rem) {
@@ -373,5 +456,5 @@ body.plein-ecran {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .repere, .repere-salle, .repere::after, .panneau, .panneau-ferme .panneau { transition: none; }
+  .repere, .repere-salle, .repere::after, .panneau, .panneau-ferme .panneau, .fiche-modele model-viewer { transition: none; }
 }
