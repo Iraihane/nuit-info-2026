@@ -262,14 +262,14 @@ body.plein-ecran {
 .resultats { padding-top: 0.4rem; border-top: 1px solid rgb(255 255 255 / 0.1); }
 
 /* Boutons discrets : contour fin, fond transparent. */
-.bouton-icone, .bouton-fermer {
+.bouton-icone {
   font: inherit;
   color: var(--fg);
   background: transparent;
   border: 1px solid rgb(255 255 255 / 0.22);
   cursor: pointer;
 }
-.bouton-icone:hover, .bouton-fermer:hover { background: rgb(255 255 255 / 0.1); }
+.bouton-icone:hover { background: rgb(255 255 255 / 0.1); }
 .bouton-icone[aria-pressed="true"] { background: rgb(255 255 255 / 0.18); border-color: rgb(255 255 255 / 0.5); }
 .bouton-icone {
   display: grid;
@@ -279,11 +279,6 @@ body.plein-ecran {
   height: 2rem;
   padding: 0;
   border-radius: 50%;
-}
-.bouton-fermer {
-  padding: 0.35rem 0.9rem;
-  font-size: 0.875rem;
-  border-radius: var(--radius);
 }
 
 /* Repères sur le globe. globe.gl les place avec « transform » : ne jamais agrandir ni déplacer
@@ -382,6 +377,15 @@ body.plein-ecran {
   overflow-y: auto;
   padding: 1.25rem 1.5rem;
 }
+/* Croix en haut à droite : le titre passe à côté, et elle reste en place quand on fait défiler la fiche. */
+.fiche-fermer {
+  float: right;
+  position: sticky;
+  top: 0.6rem;
+  margin: -0.65rem -0.9rem 0.25rem 0.5rem;
+}
+.fiche-fermer .bouton-icone { background: rgb(8 10 24 / 0.9); } /* opaque : le texte défile dessous */
+.fiche-fermer .bouton-icone:hover { background: rgb(38 40 56); }
 .fiche-texte h2 { margin: 0 0 0.25rem; }
 .fiche-texte h2:focus { outline: none; } /* focus posé par le code, pas par l'utilisateur */
 .fiche-meta { margin-top: 0; color: var(--muted); }

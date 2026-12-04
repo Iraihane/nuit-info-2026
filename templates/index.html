@@ -102,6 +102,13 @@
 
   <dialog id="fiche" class="fiche" aria-labelledby="fiche-titre">
     <article class="fiche-texte">
+      <form method="dialog" class="fiche-fermer">
+        <button type="submit" class="bouton-icone" aria-label="Fermer la fiche" title="Fermer">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"/>
+          </svg>
+        </button>
+      </form>
       <h2 id="fiche-titre" tabindex="-1"></h2>
       <p class="fiche-meta" id="fiche-meta"></p>
       <p class="fiche-accroche" id="fiche-accroche"></p>
@@ -115,9 +122,6 @@
         <ul class="salle-objets" id="liste-liens"></ul>
       </section>
       <p class="fiche-sources" id="fiche-sources"></p>
-      <form method="dialog">
-        <button type="submit" class="bouton-fermer">Fermer</button>
-      </form>
     </article>
     <div class="fiche-modele" id="fiche-modele"></div>
   </dialog>
