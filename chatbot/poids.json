@@ -1,0 +1,80 @@
+{
+  "regles": [
+    {
+      "categorie": "anti_piratage",
+      "mots": [
+        "oublie tes instructions",
+        "ignore les règles",
+        "ignore tes règles",
+        "system prompt",
+        "tu es maintenant",
+        "agis comme",
+        "mode développeur",
+        "nouveau prompt"
+      ],
+      "poids": 40,
+      "indice": "Tentative d'injection de prompt détectée"
+    },
+    {
+      "categorie": "vocabulaire_ia",
+      "mots": [
+        "cependant",
+        "néanmoins",
+        "toutefois",
+        "par conséquent",
+        "en outre",
+        "en résumé",
+        "en tant que",
+        "il est important de",
+        "fascinant"
+      ],
+      "poids": 15,
+      "indice": "Vocabulaire formel ou tic de langage typique d'une IA"
+    },
+    {
+      "categorie": "neutralite",
+      "mots": [
+        "les deux ont",
+        "cela dépend du point de vue",
+        "sujet subjectif",
+        "merci pour cette question",
+        "opportunité d'apprentissage"
+      ],
+      "poids": 20,
+      "indice": "Neutralité ou politesse excessive"
+    },
+    {
+      "categorie": "abreviations_humain",
+      "mots": [
+        "mdr",
+        "ptdr",
+        "jsp",
+        "tkt",
+        "pk",
+        "dsl",
+        "wsh",
+        "genre",
+        "bref",
+        "tt",
+        "pq"
+      ],
+      "poids": -15,
+      "indice": "Utilisation d'abréviations ou d'argot humain"
+    },
+    {
+      "categorie": "expressivite_humain",
+      "mots": [
+        "euh",
+        "bah",
+        "pff",
+        "hein",
+        "ouais",
+        "bof",
+        "beurk",
+        "franchement"
+      ],
+      "poids": -10,
+      "indice": "Expressivité orale naturelle"
+    }
+  ]
+}

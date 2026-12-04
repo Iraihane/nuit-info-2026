@@ -1,7 +1,13 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Test Détective Anti-IA</title>
+</head>
+<body>
+    <h1>Page de test</h1>
+    <p>Clique sur la bulle en bas à droite pour lancer l'interrogatoire.</p>
 
-{% block content %}
-  <h1>Ça tourne.</h1>
-  <p>Le sujet arrive jeudi à 16h39. D'ici là, cette page prouve que le déploiement marche.</p>
-  <p class="status" id="api-status" role="status">Vérification de l'API…</p>
-{% endblock %}
+    {% include "chatbot.html" %}
+</body>
+</html>
