@@ -1,14 +1,18 @@
+/* Bulle dans le coin bas-droit. Sur ordinateur, 3rem de large à 0.5rem du bord :
+   elle tient dans les 3.5rem que la fiche objet laisse libres à droite. */
 #chat-toggle {
     position: fixed;
-    bottom: 20px;
-    right: 20px;
-    width: 60px;
-    height: 60px;
+    bottom: 0.5rem;
+    right: 0.5rem;
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
     border-radius: 50%;
-    border: none;
+    border: 1px solid rgba(255, 255, 255, 0.2);
     background-color: #1e293b;
     color: white;
-    font-size: 28px;
+    font-size: 1.4rem;
+    line-height: 1;
     cursor: pointer;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     z-index: 9999;
@@ -20,10 +24,10 @@
 
 #chat-window {
     position: fixed;
-    bottom: 90px;
-    right: 20px;
-    width: 340px;
-    height: 460px;
+    bottom: 4rem;
+    right: 0.5rem;
+    width: min(340px, 100vw - 1rem);
+    height: min(460px, 100dvh - 5rem);
     background-color: #0f172a;
     color: #f8fafc;
     border-radius: 12px;
@@ -47,6 +51,12 @@
     align-items: center;
     font-size: 13px;
     font-weight: bold;
+}
+
+#chat-titre {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
 }
 
 #chat-close {
@@ -112,9 +122,14 @@
     padding: 8px 10px;
     border-radius: 6px;
     border: none;
-    outline: none;
     background-color: #0f172a;
     color: white;
+}
+
+/* Contour visible au clavier (il était supprimé). */
+#chat-input:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 1px;
 }
 
 #chat-send {
@@ -165,4 +180,24 @@
         transform: translateY(-5px);
         opacity: 1;
     }
+}
+
+/* Téléphone : les salles occupent le bas de l'écran (40dvh), la bulle se pose juste au-dessus.
+   Elle redescend dans le coin quand les salles sont masquées et qu'aucune fiche n'est ouverte. */
+@media (width < 48rem) {
+    #chat-toggle { bottom: calc(40dvh + 1rem); }
+    .panneau-ferme:not(:has(#fiche[open])) #chat-toggle { bottom: 0.5rem; }
+
+    #chat-window {
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: 0.5rem;
+        width: auto;
+        height: min(28rem, 75dvh);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #chat-toggle:hover { transform: none; }
+    .typing-indicator span { animation: none; opacity: 0.7; }
 }

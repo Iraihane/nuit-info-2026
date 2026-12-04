@@ -110,7 +110,7 @@ body.plein-ecran {
   top: 1rem;
   right: 1rem;
   width: min(18rem, 30vw);
-  max-height: calc(100% - 2rem);
+  max-height: calc(100% - 5rem); /* laisse le coin bas-droit à la bulle du détective */
   overflow-y: auto;
   padding: 0.75rem 1rem;
   transition: translate 0.3s, visibility 0s;
@@ -450,7 +450,7 @@ body.plein-ecran {
 }
 @media (width < 48rem) {
   .fiche-texte { top: auto; bottom: 0.5rem; left: 0.5rem; right: 0.5rem; translate: none; width: auto; max-height: 40dvh; }
-  .fiche-modele { top: auto; bottom: calc(40dvh + 1rem); left: 0.5rem; right: 2.5rem; translate: none; width: auto; height: min(30dvh, 16rem); }
+  .fiche-modele { top: auto; bottom: calc(40dvh + 1rem); left: 0.5rem; right: 4rem; translate: none; width: auto; height: min(30dvh, 16rem); }
 }
 
 /* --- Accueil : grand titre au-dessus d'une petite Terre, puis « Entrer » zoome vers elle --- */

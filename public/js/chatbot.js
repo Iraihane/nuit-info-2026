@@ -18,12 +18,36 @@ const champTexte = document.getElementById("chat-input");
 const btnEnvoyer = document.getElementById("chat-send");
 const statut = document.getElementById("chat-status");
 
+// Ouvrir : on met le curseur dans le champ (ou sur « Nouvel interrogatoire » si c'est fini).
+function ouvrirChat() {
+    fenetre.classList.remove("chat-hidden");
+    btnToggle.setAttribute("aria-expanded", "true");
+    (champTexte.disabled ? btnRestart : champTexte).focus();
+}
+
+// Fermer : on rend le focus à la bulle, pour ne pas perdre les personnes au clavier.
+function fermerChat() {
+    fenetre.classList.add("chat-hidden");
+    btnToggle.setAttribute("aria-expanded", "false");
+    btnToggle.focus();
+}
+
 btnToggle.addEventListener("click", () => {
-    fenetre.classList.toggle("chat-hidden");
+    if (fenetre.classList.contains("chat-hidden")) {
+        ouvrirChat();
+    } else {
+        fermerChat();
+    }
 });
 
-btnClose.addEventListener("click", () => {
-    fenetre.classList.add("chat-hidden");
+btnClose.addEventListener("click", fermerChat);
+
+// Échap ferme la discussion, sans fermer aussi la fiche objet ouverte derrière.
+fenetre.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+        e.stopPropagation();
+        fermerChat();
+    }
 });
 
 champTexte.addEventListener("paste", () => {
@@ -73,6 +97,7 @@ function ajouterMessage(texte, classe) {
 function afficherChargement() {
     const div = document.createElement("div");
     div.className = "msg-bot typing-indicator";
+    div.setAttribute("aria-hidden", "true");
     div.innerHTML = "<span></span><span></span><span></span>";
     zoneMessages.appendChild(div);
     zoneMessages.scrollTop = zoneMessages.scrollHeight;
@@ -97,6 +122,8 @@ formulaire.addEventListener("submit", async (e) => {
     btnEnvoyer.disabled = true;
 
     const bulleChargement = afficherChargement();
+    // Pendant l'attente, les lecteurs d'écran patientent ; ils liront la réponse quand elle arrive.
+    zoneMessages.setAttribute("aria-busy", "true");
 
     try {
         const reponse = await fetch("/api/detective", {
@@ -114,6 +141,7 @@ formulaire.addEventListener("submit", async (e) => {
 
         const data = await reponse.json();
         bulleChargement.remove();
+        zoneMessages.setAttribute("aria-busy", "false");
 
         // Si le bot est saturé, on affiche le message sans avancer le tour
         if (data.indisponible) {
@@ -144,6 +172,7 @@ formulaire.addEventListener("submit", async (e) => {
         }
     } catch (erreur) {
         bulleChargement.remove();
+        zoneMessages.setAttribute("aria-busy", "false");
         ajouterMessage("Erreur de connexion au QG du détective.", "msg-bot");
         btnEnvoyer.disabled = false;
     }
