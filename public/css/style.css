@@ -280,6 +280,7 @@ body.plein-ecran {
   cursor: pointer;
 }
 .bouton-icone:hover, .bouton-fermer:hover { background: rgb(255 255 255 / 0.1); }
+.bouton-icone[aria-pressed="true"] { background: rgb(255 255 255 / 0.18); border-color: rgb(255 255 255 / 0.5); }
 .bouton-icone {
   display: grid;
   place-items: center;
