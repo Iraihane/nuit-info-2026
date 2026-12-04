@@ -7,17 +7,22 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#contenu">Aller au contenu</a>
+  {% block header %}
   <header class="site-header">
     <a class="brand" href="/">Contrôle Zzz...</a>
   </header>
+  {% endblock %}
   <main id="contenu">
     {% block content %}{% endblock %}
   </main>
+  {% block footer %}
   <footer class="site-footer">
     <p>Équipe Contrôle Zzz... — Nuit de l'Info 2026</p>
   </footer>
+  {% endblock %}
   <script src="/js/main.js" defer></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

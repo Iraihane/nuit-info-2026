@@ -1,9 +1,12 @@
 """Point d'entrée Flask. Vercel détecte automatiquement `app` dans app.py."""
+import json
 import os
+from pathlib import Path
 
 from flask import Flask, jsonify, render_template
 
 ON_VERCEL = bool(os.environ.get("VERCEL"))
+DATA_DIR = Path(__file__).parent / "data"
 
 app = Flask(
     __name__,
@@ -11,10 +14,30 @@ app = Flask(
     static_url_path="",
 )
 
+def lire_json(nom):
+    """Lit un fichier de data/ zone ou objet, relu à chaque requête.
+
+    Renvoie une liste vide si le fichier n'existe pas encore, pour que la page s'affiche quand même.
+    """
+    chemin = DATA_DIR / nom
+    if not chemin.is_file():
+        return []
+    with open(chemin, encoding="utf-8") as f:
+        return json.load(f)
+
 
 @app.get("/")
 def index():
     return render_template("index.html")
+
+@app.get("/api/zones")
+def api_zones():
+    return jsonify(lire_json("zones.json"))
+
+
+@app.get("/api/objets")
+def api_objets():
+    return jsonify(lire_json("objets.json"))
 
 
 @app.get("/api/health")
