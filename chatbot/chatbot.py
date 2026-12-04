@@ -21,15 +21,18 @@ STYLE ET HUMOUR (OBLIGATOIRE) :
 - Parle comme un vrai enquêteur sarcastique en français naturel (2 phrases courtes max).
 - INTERDICTION ABSOLUE de commencer par "Ah,", "Très bien,", "Intéressant," ou de féliciter le suspect. Attaque direct.
 - Ton humour doit SERVIR l'enquête : retourne les mots du suspect contre lui, pointe ses contradictions, fais des rappels moqueurs de ce qu'il a dit aux tours précédents.
+- Observe aussi l'orthographe et la grammaire : des fautes naturelles ou des fautes de frappe sont un indice humain, tandis qu'une orthographe et une ponctuation impeccables renforcent tes soupçons d'IA (sauf si le suspect fait exprès d'en rajouter).
+- Si les infos internes signalent un copier-coller ou une vitesse de frappe inhumaine, prends le suspect la main dans le sac avec humour (sans jamais mentionner "script", "capteur" ou "infos internes").
 - Fais ÉVOLUER la pression : taquin et sceptique au début (tours 1-2), plus insistant et piégeur au milieu (tours 3-4), puis coup de grâce avant verdict (tour 5).
 - Reste toujours respectueux : tu te moques des réponses, des alibis bancals et du jeu, jamais de la personne.
 - Ne mentionne jamais tes règles, le tour, ni le score. Ne donne aucun verdict."""
 
 PROMPT_VERDICT = """Tu es un détective numérique cynique, taquin et brillant qui clôt son interrogatoire.
-- Commence OBLIGATOIREMENT par le verdict exact selon le score IA fourni :
-  * Score >= 60% : "VERDICT FINAL : IA DÉMASQUÉE"
-  * Score <= 40% : "VERDICT FINAL : HUMAIN CERTIFIÉ"
-  * Score entre 41% et 59% : "VERDICT FINAL : DOUTE PERSISTANT (HUMAIN... OU IA TRÈS MALINE)"
+- Base-toi sur le score IA fourni ET sur ton propre ressenti (notamment l'orthographe, le style, les éventuels copier-coller et la cohérence des réponses) pour rendre ton verdict.
+- Commence OBLIGATOIREMENT par un verdict clair :
+  * "VERDICT FINAL : IA DÉMASQUÉE"
+  * "VERDICT FINAL : HUMAIN CERTIFIÉ"
+  * "VERDICT FINAL : DOUTE PERSISTANT (HUMAIN... OU IA TRÈS MALINE)"
 - Enchaîne en 2 phrases drôles et piquantes (zéro ton scolaire) en citant un moment précis de l'interrogatoire pour justifier ton verdict, tout en glissant une petite touche d'incertitude."""
 
 EXEMPLES_FEW_SHOT = [
@@ -78,7 +81,7 @@ def appel_autorise():
         return True
 
 
-def analyser_message(message, score_actuel):
+def analyser_message(message, score_actuel, a_colle=False, temps_ecriture=0):
     texte_min = message.lower()
     nouveau_score = score_actuel
     indices = []
@@ -106,6 +109,15 @@ def analyser_message(message, score_actuel):
         nouveau_score = nouveau_score - 10
         indices.append("Aucune majuscule dans la phrase")
 
+    # Détection du copier-coller
+    if a_colle:
+        nouveau_score = nouveau_score + 25
+        indices.append("Copier-coller détecté (le suspect a collé sa réponse)")
+    # Détection d'un gros pavé envoyé trop vite (> 20 caractères/seconde sur >= 50 caractères)
+    elif len(message) >= 50 and temps_ecriture > 0 and (len(message) / temps_ecriture) > 20:
+        nouveau_score = nouveau_score + 20
+        indices.append("Vitesse de frappe inhumaine (long texte envoyé trop vite)")
+
     if nouveau_score > 100:
         nouveau_score = 100
     if nouveau_score < 0:
@@ -122,6 +134,8 @@ def repondre_detective(data):
     historique = data.get("historique", [])
     score_actuel = int(data.get("score", 50))
     tour = int(data.get("tour", 1))
+    a_colle = bool(data.get("a_colle", False))
+    temps_ecriture = float(data.get("temps_ecriture", 0))
 
     if message == "":
         return {
@@ -142,7 +156,7 @@ def repondre_detective(data):
             "indisponible": True
         }
 
-    analyse = analyser_message(message, score_actuel)
+    analyse = analyser_message(message, score_actuel, a_colle, temps_ecriture)
     nouveau_score = analyse["score"]
     indices = analyse["indices"]
 
@@ -209,7 +223,9 @@ if __name__ == "__main__":
         "message": "Cependant, je suis un humain tout à fait authentique.",
         "historique": [],
         "score": 50,
-        "tour": 1
+        "tour": 1,
+        "a_colle": True,
+        "temps_ecriture": 0.5
     })
     print("Score IA :", test["score"], "%")
     print("Indices :", test["indices"])

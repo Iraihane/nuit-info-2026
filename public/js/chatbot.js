@@ -3,6 +3,9 @@ let score = 50;
 let tour = 1;
 let termine = false;
 
+let aColle = false;
+let debutFrappe = null;
+
 const MESSAGE_ACCUEIL = "Halte là ! Avant d'aller plus loin, prouve-moi que tu es humain. Qui es-tu ?";
 
 const btnToggle = document.getElementById("chat-toggle");
@@ -23,11 +26,29 @@ btnClose.addEventListener("click", () => {
     fenetre.classList.add("chat-hidden");
 });
 
+champTexte.addEventListener("paste", () => {
+    aColle = true;
+    if (debutFrappe === null) {
+        debutFrappe = Date.now();
+    }
+});
+
+champTexte.addEventListener("input", () => {
+    if (champTexte.value.trim() === "") {
+        debutFrappe = null;
+        aColle = false;
+    } else if (debutFrappe === null) {
+        debutFrappe = Date.now();
+    }
+});
+
 btnRestart.addEventListener("click", () => {
     historique = [];
     score = 50;
     tour = 1;
     termine = false;
+    aColle = false;
+    debutFrappe = null;
 
     zoneMessages.innerHTML = "";
     ajouterMessage(MESSAGE_ACCUEIL, "msg-bot");
@@ -65,6 +86,12 @@ formulaire.addEventListener("submit", async (e) => {
     const message = champTexte.value.trim();
     if (message === "") return;
 
+    const tempsEcriture = debutFrappe ? (Date.now() - debutFrappe) / 1000 : 0;
+    const estColle = aColle;
+
+    aColle = false;
+    debutFrappe = null;
+
     ajouterMessage(message, "msg-user");
     champTexte.value = "";
     btnEnvoyer.disabled = true;
@@ -79,13 +106,16 @@ formulaire.addEventListener("submit", async (e) => {
                 message: message,
                 historique: historique,
                 score: score,
-                tour: tour
+                tour: tour,
+                a_colle: estColle,
+                temps_ecriture: tempsEcriture
             })
         });
 
         const data = await reponse.json();
         bulleChargement.remove();
 
+        // Si le bot est saturé, on affiche le message sans avancer le tour
         if (data.indisponible) {
             ajouterMessage(data.reponse, "msg-bot");
             btnEnvoyer.disabled = false;
