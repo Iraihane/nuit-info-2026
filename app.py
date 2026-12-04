@@ -2,9 +2,11 @@
 import json
 import os
 from pathlib import Path
-from flask import redirect, request, session, url_for
+
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+
+from chatbot.chatbot import repondre_detective
 from escape import logique as escape_logique
-from flask import Flask, jsonify, render_template
 
 ON_VERCEL = bool(os.environ.get("VERCEL"))
 DATA_DIR = Path(__file__).parent / "data"
@@ -14,6 +16,14 @@ app = Flask(
     static_folder=None if ON_VERCEL else "public",
     static_url_path="",
 )
+
+# Clé qui signe le cookie de session (progression de l'escape game).
+# En ligne, elle vient de la variable SECRET_KEY de Vercel : écrite dans le code, n'importe qui
+# pourrait l'utiliser pour fabriquer un cookie « énigmes résolues ».
+app.secret_key = os.environ.get("SECRET_KEY") or "dev-local-pas-secret"
+if ON_VERCEL and not os.environ.get("SECRET_KEY"):
+    app.logger.warning("SECRET_KEY absente sur Vercel : la progression de l'escape game peut être falsifiée.")
+
 
 def lire_json(nom):
     """Lit un fichier de data/ zone ou objet, relu à chaque requête.
@@ -30,6 +40,14 @@ def lire_json(nom):
 @app.get("/")
 def index():
     return render_template("index.html")
+
+
+@app.post("/api/detective")
+def api_detective():
+    data = request.get_json() or {}
+    resultat = repondre_detective(data)
+    return jsonify(resultat)
+
 
 @app.get("/api/zones")
 def api_zones():
@@ -53,10 +71,13 @@ def health():
         commit=os.environ.get("VERCEL_GIT_COMMIT_SHA", "local")[:7],
     )
 
-if not app.secret_key:
-    app.secret_key = "cyber-escape-nuit-de-l-info"
 
-escape_logique.assurer_bdd()
+# --- Escape game -------------------------------------------------------------------------------
+
+# En local, (re)construit la base de l'escape si elle manque. Jamais sur Vercel : le disque y est
+# en lecture seule, et une tentative d'écriture au démarrage ferait tomber tout le site.
+if not ON_VERCEL:
+    escape_logique.assurer_bdd()
 
 
 def _escape_resolues():

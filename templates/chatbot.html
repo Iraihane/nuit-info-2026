@@ -1,0 +1,25 @@
+<button type="button" id="chat-toggle" aria-label="Discuter avec le détective anti-IA" aria-expanded="false" aria-controls="chat-window">
+    <span aria-hidden="true">🕵️</span>
+</button>
+
+<section id="chat-window" class="chat-hidden" role="dialog" aria-modal="false" aria-labelledby="chat-titre">
+    <div id="chat-header">
+        <h2 id="chat-titre"><span aria-hidden="true">🕵️ </span>Détective Anti-IA</h2>
+        <span id="chat-status">Tour 1/6 • IA: 50%</span>
+        <button type="button" id="chat-close" aria-label="Fermer la discussion">✕</button>
+    </div>
+
+    <div id="chat-messages" role="log" aria-live="polite" aria-label="Conversation avec le détective">
+        <div class="msg-bot">
+            Halte là ! Avant d'aller plus loin, prouve-moi que tu es humain. Qui es-tu ?
+        </div>
+    </div>
+
+    <button id="chat-restart" class="chat-hidden" type="button"><span aria-hidden="true">🔄 </span>Nouvel interrogatoire</button>
+
+    <form id="chat-form">
+        <label for="chat-input" class="sr-only">Ta réponse au détective</label>
+        <input type="text" id="chat-input" placeholder="Réponds au détective..." autocomplete="off" required>
+        <button type="submit" id="chat-send">Envoyer</button>
+    </form>
+</section>

@@ -22,6 +22,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; } /* sinon un « display: grid » l'emporte sur l'attribut hidden */
 
 body {
   margin: 0;
@@ -72,3 +73,538 @@ a { color: var(--accent); }
 .status { color: var(--muted); }
 .status.ok { color: var(--ok); }
 .status.err { color: var(--err); }
+
+/* --- Page d'accueil plein écran : globe + panneaux posés dessus ------------------ */
+
+/* Thème « espace » : toujours sombre, quel que soit le réglage du système. */
+body.plein-ecran {
+  --bg: #1c1917;
+  --fg: #f5f5f4;
+  --muted: #d6d3d1;
+  --accent: #a5b4fc;
+  color-scheme: dark;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #000; /* visible seulement si le fond étoilé ne charge pas */
+  color: var(--fg);
+}
+.plein-ecran .skip-link:focus { z-index: 10; }
+
+.globe { position: fixed; inset: 0; }
+
+/* Panneaux semi-transparents par-dessus le globe. */
+.panneau, .attribution, .globe-message, .onglet-salles, .fiche-texte {
+  position: fixed;
+  z-index: 1;
+  margin: 0;
+  background: rgb(8 10 24 / 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: var(--radius);
+}
+
+/* Hauteur = son contenu (au plus la hauteur de l'écran). */
+.panneau {
+  top: 1rem;
+  right: 1rem;
+  width: min(18rem, 30vw);
+  max-height: calc(100% - 5rem); /* laisse le coin bas-droit à la bulle du détective */
+  overflow-y: auto;
+  padding: 0.75rem 1rem;
+  transition: translate 0.3s, visibility 0s;
+}
+/* Panneau fermé : il glisse hors de l'écran, puis devient invisible (et hors du clavier). */
+.panneau-ferme .panneau {
+  translate: calc(100% + 1rem) 0;
+  visibility: hidden;
+  transition: translate 0.3s, visibility 0s 0.3s;
+}
+.panneau-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.panneau h2 {
+  margin: 0 auto 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.panneau h2:focus { outline: none; } /* focus posé par le code en entrant dans le musée */
+
+.globe-message {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  max-width: min(30rem, 100% - 2rem);
+  padding: 0.5rem 1rem;
+  text-align: center;
+}
+.globe-message:empty { display: none; }
+
+.attribution {
+  left: 1rem;
+  bottom: 1rem;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
+}
+.attribution a { color: var(--fg); }
+
+/* Languette collée au bord droit pour rouvrir le panneau. */
+.onglet-salles {
+  top: 50%;
+  right: 0;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 4rem;
+  padding: 0;
+  color: var(--fg);
+  border-right: 0;
+  border-radius: var(--radius) 0 0 var(--radius);
+  cursor: pointer;
+}
+.onglet-salles:hover { background: rgb(8 10 24 / 0.85); }
+
+/* Téléphone : panneau en bas (même seuil que « grandEcran » dans globe.js). */
+@media (width < 48rem) {
+  .panneau { top: auto; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; width: auto; height: 40dvh; max-height: none; }
+  .panneau-ferme .panneau { translate: 0 calc(100% + 1rem); }
+  .chevron { rotate: 90deg; } /* le panneau s'ouvre vers le haut */
+  .attribution { left: 0.5rem; bottom: calc(40dvh + 1rem); }
+  .panneau-ferme .attribution { bottom: 0.5rem; }
+}
+
+/* Salles dans le panneau (<details> : s'ouvre au clic, à Entrée ou Espace). */
+.salle { border-top: 1px solid rgb(255 255 255 / 0.1); }
+.salle summary { padding: 0.55rem 0.25rem; font-weight: 600; cursor: pointer; }
+.salle-nombre {
+  float: right;
+  min-width: 1.75em;
+  padding: 0 0.4rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--muted);
+  background: rgb(255 255 255 / 0.1);
+  border-radius: 999px;
+}
+.salle-description { margin: 0 0 0.5rem; font-size: 0.875rem; color: var(--muted); }
+.salle-objets { list-style: none; padding: 0; margin: 0 0 0.6rem; }
+
+.bouton-objet {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.bouton-objet:hover { background: rgb(255 255 255 / 0.08); }
+.annee { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Recherche et filtres, en haut du panneau. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.filtres { display: grid; gap: 0.4rem; margin-bottom: 0.5rem; }
+.champ {
+  width: 100%;
+  min-width: 0;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--fg);
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: var(--radius);
+}
+.champ::placeholder { color: rgb(255 255 255 / 0.6); }
+.filtres-plus summary { font-size: 0.8rem; color: var(--muted); cursor: pointer; }
+.filtres-plus[open] summary { margin-bottom: 0.4rem; }
+.filtre-annees { display: flex; gap: 0.5rem; margin: 0 0 0.4rem; padding: 0; border: 0; }
+.filtre-annees legend { padding: 0; margin-bottom: 0.2rem; }
+.filtre-annees legend, .filtre-annees label, .filtre-categorie { font-size: 0.8rem; color: var(--muted); }
+.filtre-annees label { display: flex; flex: 1; align-items: center; gap: 0.35rem; }
+.filtre-categorie { display: grid; gap: 0.2rem; }
+.filtres-etat { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.filtres-etat p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.bouton-lien {
+  padding: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.resultats { padding-top: 0.4rem; border-top: 1px solid rgb(255 255 255 / 0.1); }
+
+/* Boutons discrets : contour fin, fond transparent. */
+.bouton-icone {
+  font: inherit;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  cursor: pointer;
+}
+.bouton-icone:hover { background: rgb(255 255 255 / 0.1); }
+.bouton-icone[aria-pressed="true"] { background: rgb(255 255 255 / 0.18); border-color: rgb(255 255 255 / 0.5); }
+.bouton-icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* Repères sur le globe. globe.gl les place avec « transform » : ne jamais agrandir ni déplacer
+   le bouton lui-même (scale, translate…), sinon il saute loin de la souris au survol.
+   On anime seulement ce qu'il contient. */
+.repere-salle, .repere {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* Vue de loin : une étiquette par salle. */
+.repere-salle {
+  padding: 0.3rem 0.7rem;
+  font: 600 0.875rem/1.2 system-ui, sans-serif;
+  color: #fff;
+  white-space: nowrap;
+  background: rgb(12 10 29 / 0.8);
+  border: 1px solid #f59e0b;
+  border-radius: 999px;
+  transition: background-color 0.15s;
+}
+.repere-salle-nombre {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: 0.3rem;
+  padding: 0 0.35rem;
+  text-align: center;
+  color: #1c1917;
+  background: #f59e0b;
+  border-radius: 999px;
+}
+.repere-salle:hover { background: rgb(146 64 14 / 0.95); }
+@media (width < 48rem) {
+  .repere-salle { padding: 0.2rem; }
+  .repere-salle-nom { display: none; }
+  .repere-salle-nombre { margin-left: 0; }
+}
+
+/* Vue rapprochée : un point par objet, titre au survol. Au survol, c'est le halo qui grandit
+   (box-shadow), pas le point : le bouton garde sa taille et ne bouge pas. */
+.repere {
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 0 4px rgb(245 158 11 / 0.35);
+  transition: box-shadow 0.15s;
+}
+.repere:hover { box-shadow: 0 0 0 7px rgb(245 158 11 / 0.55); }
+.repere::after {
+  content: attr(data-titre);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.6rem);
+  translate: -50% 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.8);
+  color: #fff;
+  font: 0.8rem/1.3 system-ui, sans-serif;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.repere:hover::after { opacity: 1; }
+
+/* Fiche objet : modèle 3D à gauche, description à droite, le globe reste derrière.
+   Le <dialog> couvre l'écran sans rien afficher : les clics à côté des cadres vont au globe. */
+.fiche {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  pointer-events: none;
+}
+.fiche-texte, .fiche-modele {
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: auto;
+}
+.fiche-texte {
+  right: 3.5rem; /* laisse la place à la languette des salles */
+  width: min(24rem, 30vw);
+  max-height: calc(100% - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem;
+}
+/* Croix en haut à droite : le titre passe à côté, et elle reste en place quand on fait défiler la fiche. */
+.fiche-fermer {
+  float: right;
+  position: sticky;
+  top: 0.6rem;
+  margin: -0.65rem -0.9rem 0.25rem 0.5rem;
+}
+.fiche-fermer .bouton-icone { background: rgb(8 10 24 / 0.9); } /* opaque : le texte défile dessous */
+.fiche-fermer .bouton-icone:hover { background: rgb(38 40 56); }
+.fiche-texte h2 { margin: 0 0 0.25rem; }
+.fiche-texte h2:focus { outline: none; } /* focus posé par le code, pas par l'utilisateur */
+.fiche-meta { margin-top: 0; color: var(--muted); }
+.fiche-texte p:empty { display: none; }
+.fiche-accroche { font-style: italic; color: var(--muted); }
+.fiche-anecdote {
+  margin: 1rem 0;
+  padding: 0.6rem 0.8rem;
+  background: rgb(255 255 255 / 0.06);
+  border-left: 3px solid #f59e0b;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.fiche-anecdote h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fbbf24;
+}
+.fiche-anecdote p { margin: 0; font-size: 0.9rem; }
+.fiche-liens h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.fiche-sources { font-size: 0.8rem; color: var(--muted); }
+.fiche-sources a { color: var(--accent); }
+/* Sans cadre ni flou : le modèle flotte directement au-dessus de la Terre. */
+.fiche-modele {
+  position: fixed;
+  z-index: 1;
+  margin: 0;
+  text-shadow: 0 1px 3px #000; /* message d'erreur lisible sur la carte */
+  left: 3rem;
+  width: min(34rem, 36vw);
+  height: min(34rem, 100dvh - 6rem);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  text-align: center;
+}
+.fiche-modele:empty { display: none; }
+/* Apparition : le modèle monte en grossissant, avec un léger rebond, une fois chargé. */
+.fiche-modele model-viewer {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  scale: 0.6;
+  translate: 0 2rem;
+  transition: opacity 0.4s ease-out, scale 0.7s cubic-bezier(0.34, 1.56, 0.64, 1), translate 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.fiche-modele model-viewer.apparu { opacity: 1; scale: 1; translate: 0 0; }
+/* Pas de cadre au clic sur la maquette ; il reste visible au clavier. */
+.fiche-modele model-viewer:focus:not(:focus-visible) { outline: none; }
+.fiche-modele model-viewer::part(default-progress-bar) { display: none; }
+
+/* Si on rouvre les salles pendant la fiche, la description se décale à gauche du panneau. */
+@media (width >= 48rem) {
+  body:not(.panneau-ferme) .fiche-texte { right: calc(min(18rem, 30vw) + 2rem); }
+}
+@media (width < 48rem) {
+  .fiche-texte { top: auto; bottom: 0.5rem; left: 0.5rem; right: 0.5rem; translate: none; width: auto; max-height: 40dvh; }
+  .fiche-modele { top: auto; bottom: calc(40dvh + 1rem); left: 0.5rem; right: 4rem; translate: none; width: auto; height: min(30dvh, 16rem); }
+}
+
+/* --- Accueil : grand titre au-dessus d'une petite Terre, puis « Entrer » zoome vers elle --- */
+.accueil {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(1.25rem, 6vh, 4rem) 1rem;
+  text-align: center;
+  /* sombre en haut et en bas pour lire le texte, transparent au milieu pour la Terre */
+  background: linear-gradient(rgb(2 3 12 / 0.9), rgb(2 3 12 / 0.15) 38% 62%, rgb(2 3 12 / 0.9));
+  transition: opacity 1.2s ease, visibility 0s 1.2s;
+}
+.accueil-haut, .accueil-bas {
+  display: grid;
+  justify-items: center;
+  gap: clamp(0.4rem, 1.5vh, 0.9rem);
+  transition: translate 1.2s cubic-bezier(0.5, 0, 0.75, 0), scale 1.2s cubic-bezier(0.5, 0, 0.75, 0), filter 1.2s;
+}
+.accueil p { margin: 0; }
+
+.accueil-surtitre {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font: 500 clamp(0.75rem, 1.5vh + 0.35rem, 1rem)/1 "Cinzel", Georgia, serif;
+  letter-spacing: 0.45em;
+  text-transform: uppercase;
+  color: #fde68a;
+  animation: monte 1s 0.2s both;
+}
+.accueil-surtitre::before, .accueil-surtitre::after {
+  content: "";
+  width: clamp(2rem, 8vw, 5rem);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #f59e0b);
+}
+.accueil-surtitre::after { margin-left: -0.45em; scale: -1 1; } /* compense l'espace après la dernière lettre */
+
+.accueil-titre {
+  margin: 0;
+  font-weight: inherit;
+  filter: drop-shadow(0 0 1.5rem rgb(245 158 11 / 0.35));
+}
+.accueil-titre span { display: block; }
+/* Lettres dorées avec un reflet qui passe lentement. */
+.accueil-titre-haut {
+  font: 700 clamp(2rem, min(7vw, 10vh), 5.75rem)/1.05 "Cinzel", Georgia, serif;
+  letter-spacing: 0.04em;
+  background: linear-gradient(100deg, #d97706, #fcd34d 22%, #fffbeb 50%, #fcd34d 78%, #d97706) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: surgit 1.8s 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both, reflet 7s 2.2s linear infinite;
+}
+.accueil-titre-bas {
+  margin-top: 0.1em;
+  font: italic 500 clamp(1.6rem, min(5vw, 7vh), 4rem)/1.1 "Cormorant Garamond", Georgia, serif;
+  color: #fff7ed;
+  animation: surgit 1.8s 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.accueil-dates {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font: 500 clamp(0.95rem, 2vh + 0.4rem, 1.25rem)/1 "Cinzel", Georgia, serif;
+  letter-spacing: 0.2em;
+  color: #fde68a;
+  animation: monte 1s 1.2s both;
+}
+.accueil-trait {
+  width: clamp(3rem, 12vw, 8rem);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #f59e0b, transparent);
+}
+.accueil-sous-titre {
+  font: italic 500 clamp(1.05rem, 2vh + 0.5rem, 1.4rem)/1.3 "Cormorant Garamond", Georgia, serif;
+  color: #e7e5e4;
+  animation: monte 1s 1.4s both;
+}
+
+/* Le fond du bouton se remplit pendant le préchargement (--progression, réglé par globe.js). */
+.bouton-entrer {
+  position: relative;
+  margin-top: 0.5rem;
+  padding: 0.85rem 2.6rem 0.85rem 3rem;
+  font: 700 1rem/1 "Cinzel", Georgia, serif;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: #fef3c7;
+  background: linear-gradient(90deg, rgb(245 158 11 / 0.3) var(--progression, 0%), rgb(8 10 24 / 0.6) 0);
+  border: 1px solid rgb(245 158 11 / 0.7);
+  border-radius: 999px;
+  cursor: pointer;
+  animation: monte 1s 1.6s both;
+  transition: color 0.3s, box-shadow 0.3s;
+}
+.bouton-entrer:disabled { color: rgb(254 243 199 / 0.6); cursor: progress; }
+.bouton-entrer.pret { box-shadow: 0 0 1.5rem rgb(245 158 11 / 0.35); }
+.bouton-entrer.pret:hover { color: #1c1917; background: #fbbf24; }
+.bouton-entrer:focus-visible { outline: 2px solid #fde68a; outline-offset: 4px; }
+/* Une onde dorée part du bouton quand tout est prêt. */
+.bouton-entrer.pret::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: onde 2.4s ease-out infinite;
+}
+.accueil-chargement { min-height: 1.3em; font-size: 0.85rem; color: #d6d3d1; transition: opacity 0.6s; }
+.accueil-chargement.pret { opacity: 0; }
+
+@keyframes surgit { from { opacity: 0; scale: 1.15; filter: blur(16px); } }
+@keyframes monte { from { opacity: 0; translate: 0 1rem; } }
+@keyframes reflet { to { background-position: 200% 0; } }
+@keyframes onde {
+  from { box-shadow: 0 0 0 0 rgb(245 158 11 / 0.6); }
+  to { box-shadow: 0 0 0 1.1rem rgb(245 158 11 / 0); }
+}
+@keyframes apparait { from { opacity: 0; } }
+
+/* Pendant l'accueil, le reste de la page est caché (et hors du clavier). */
+.accueil-actif :is(.panneau, .attribution, .onglet-salles, .globe-message) { visibility: hidden; }
+
+/* Clic sur « Entrer » : le titre s'envole, le bas descend, le voile s'efface,
+   puis le panneau apparaît pendant que la caméra zoome (globe.js). */
+.entree .accueil { opacity: 0; visibility: hidden; pointer-events: none; }
+.entree .accueil-haut { translate: 0 -25vh; scale: 1.3; filter: blur(6px); }
+.entree .accueil-bas { translate: 0 25vh; filter: blur(6px); }
+.entree .globe { pointer-events: none; } /* pas de glisser pendant le zoom d'entrée */
+.entree :is(.panneau, .attribution, .onglet-salles, .globe-message) { animation: apparait 0.9s 1.1s both; }
+.repere-salle.apparait, .repere.apparait { animation: apparait 0.6s both; }
+
+/* Une fois entré, l'accueil reste lisible par les lecteurs d'écran : c'est le titre de la page. */
+.accueil-ferme .accueil {
+  position: absolute;
+  inset: auto;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .repere, .repere-salle, .repere::after, .panneau, .panneau-ferme .panneau, .fiche-modele model-viewer { transition: none; }
+  .accueil, .accueil *, .accueil *::before, .accueil *::after { animation: none !important; transition: none !important; }
+  .entree :is(.panneau, .attribution, .onglet-salles, .globe-message), .apparait { animation: none; }
+}
