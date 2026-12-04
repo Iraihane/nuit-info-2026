@@ -1,0 +1,8 @@
+{
+  "amerique-nord": { "nom": "Amérique du Nord", "lat": 42, "lng": -100, "altitude": 1.3 },
+  "amerique-sud":  { "nom": "Amérique du Sud",  "lat": -15, "lng": -60, "altitude": 1.3 },
+  "europe":        { "nom": "Europe",           "lat": 50, "lng": 10, "altitude": 0.9 },
+  "afrique":       { "nom": "Afrique",          "lat": 3, "lng": 20, "altitude": 1.4 },
+  "asie":          { "nom": "Asie",             "lat": 32, "lng": 100, "altitude": 1.5 },
+  "oceanie":       { "nom": "Océanie",          "lat": -25, "lng": 140, "altitude": 1.2 }
+}
