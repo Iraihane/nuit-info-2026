@@ -1,21 +1,37 @@
 {% extends "base.html" %}
 
 {% block title %}Le musée des réussites de l'Humanité — Contrôle Zzz...{% endblock %}
-{% block body_class %}plein-ecran{% endblock %}
+{% block head %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
+{% endblock %}
+{% block body_class %}plein-ecran accueil-actif{% endblock %}
 {% block header %}{% endblock %}
 {% block footer %}{% endblock %}
 
 {% block content %}
   <div id="globe" class="globe" aria-hidden="true"></div>
 
-  <div class="titre-musee">
-    <h1>Bienvenue au musée des réussites de l'Humanité</h1>
-    <p>Inventions, découvertes et innovations de 2006 à 2046</p>
-  </div>
+  <section class="accueil" id="accueil" aria-labelledby="titre-accueil">
+    <div class="accueil-haut">
+      <p class="accueil-surtitre">Bienvenue au</p>
+      <h1 class="accueil-titre" id="titre-accueil">
+        <span class="accueil-titre-haut">Musée des réussites</span>
+        <span class="accueil-titre-bas">de l'Humanité</span>
+      </h1>
+    </div>
+    <div class="accueil-bas">
+      <p class="accueil-dates">2006 <span class="accueil-trait" aria-hidden="true"></span><span class="sr-only">à</span> 2046</p>
+      <p class="accueil-sous-titre">Inventions, découvertes et innovations</p>
+      <button type="button" class="bouton-entrer" id="entrer" disabled>Entrer</button>
+      <p class="accueil-chargement" id="accueil-chargement" role="status">Préparation de la planète…</p>
+    </div>
+  </section>
 
   <nav class="panneau" aria-labelledby="titre-salles">
     <div class="panneau-entete">
-      <h2 id="titre-salles">Les salles</h2>
+      <h2 id="titre-salles" tabindex="-1">Les salles</h2>
       <button type="button" class="bouton-icone" id="rotation" aria-pressed="false" aria-label="Faire tourner la Terre" title="Faire tourner la Terre">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/>
