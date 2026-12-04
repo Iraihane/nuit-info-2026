@@ -7,7 +7,8 @@ const SEUIL_TUILES = 1.5; // en dessous, tuiles nettes à la place de l'image NA
 const ALTITUDE_MIN = 0.1; // zoom max : au-delà, les tuiles NASA deviennent floues
 const ALTITUDE_SALLE = 0.8;
 const ALTITUDE_OBJET = 0.4;
-const VITESSE_ROTATION = 0.3;
+const VITESSE_ROTATION = -0.3;
+const FIN_COLLECTION = 2046; // les salles exposent la collection permanente, de 2006 à 2046
 
 const URL_ZONES = "/api/zones";
 const URL_OBJETS = "/api/objets";
@@ -28,6 +29,7 @@ const panneau = document.querySelector(".panneau");
 const titre = document.querySelector(".titre-musee");
 const listeSalles = document.getElementById("liste-salles");
 const boutonVueEnsemble = document.getElementById("vue-ensemble");
+const boutonRotation = document.getElementById("rotation");
 const boutonFermerPanneau = document.getElementById("fermer-panneau");
 const boutonOuvrirPanneau = document.getElementById("ouvrir-panneau");
 const message = document.getElementById("globe-message");
@@ -62,12 +64,22 @@ try {
 }
 const zonesParId = new Map(zones.map((zone) => [zone.id, zone]));
 const objetsParId = new Map(objets.map((objet) => [objet.id, objet]));
-const objetsDeLaSalle = (id) => objets.filter((objet) => objet.zone === id);
+const objetsDeLaSalle = (id) => objets.filter((objet) => objet.zone === id && objet.annee <= FIN_COLLECTION);
 
 // --- Caméra ---------------------------------------------------------------------
+function faireTourner(actif) {
+  if (!globe) return;
+  globe.controls().autoRotate = actif;
+  boutonRotation.setAttribute("aria-pressed", String(actif));
+}
+
+boutonRotation.addEventListener("click", () => {
+  faireTourner(boutonRotation.getAttribute("aria-pressed") !== "true");
+});
+
 function viser({ lat, lng }, altitude) {
   if (!globe) return;
-  globe.controls().autoRotate = false;
+  faireTourner(false);
   globe.pointOfView({ lat, lng, altitude }, DUREE);
 }
 
@@ -386,11 +398,11 @@ try {
   choisirSurface(altitudeDepart);
 
   const controles = globe.controls();
-  controles.autoRotate = !mouvementReduit;
   controles.autoRotateSpeed = VITESSE_ROTATION;
+  faireTourner(!mouvementReduit);
   controles.minDistance = globe.getGlobeRadius() * (1 + ALTITUDE_MIN);
   controles.addEventListener("start", () => {
-    controles.autoRotate = false; // l'utilisateur prend la main
+    faireTourner(false); // l'utilisateur prend la main
   });
   message.textContent = "";
 } catch (erreur) {
@@ -398,4 +410,5 @@ try {
   globe = null;
   message.textContent = "Le globe 3D ne peut pas s'afficher sur cet appareil. Le panneau des salles reste disponible.";
   boutonVueEnsemble.hidden = true;
+  boutonRotation.hidden = true;
 }
