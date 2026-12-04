@@ -8,7 +8,7 @@ const ALTITUDE_MIN = 0.1; // zoom max : au-delà, les tuiles NASA deviennent flo
 const ALTITUDE_SALLE = 0.8;
 const ALTITUDE_OBJET = 0.4;
 const VITESSE_ROTATION = -0.3;
-const FIN_COLLECTION = 2046; // les salles exposent la collection permanente, de 2006 à 2046
+const COLLECTION = [2006, 2046]; // les salles exposent la collection permanente
 
 const URL_ZONES = "/api/zones";
 const URL_OBJETS = "/api/objets";
@@ -64,7 +64,8 @@ try {
 }
 const zonesParId = new Map(zones.map((zone) => [zone.id, zone]));
 const objetsParId = new Map(objets.map((objet) => [objet.id, objet]));
-const objetsDeLaSalle = (id) => objets.filter((objet) => objet.zone === id && objet.annee <= FIN_COLLECTION);
+const objetsDeLaSalle = (id) =>
+  objets.filter((objet) => objet.zone === id && objet.annee >= COLLECTION[0] && objet.annee <= COLLECTION[1]);
 
 // --- Caméra ---------------------------------------------------------------------
 function faireTourner(actif) {
@@ -301,6 +302,14 @@ function appliquerFiltres() {
 
 for (const champ of [champRecherche, champAnneeMin, champAnneeMax, choixCategorie]) {
   champ.addEventListener("input", appliquerFiltres);
+}
+// Taper une année complète emmène la caméra sur l'objet de cette année.
+for (const champ of [champAnneeMin, champAnneeMax]) {
+  champ.addEventListener("input", () => {
+    if (!/^\d{4}$/.test(champ.value)) return;
+    const objet = objets.find((o) => o.annee === Number(champ.value));
+    if (objet) viser(objet, ALTITUDE_OBJET);
+  });
 }
 boutonEffacer.addEventListener("click", () => {
   champRecherche.value = champAnneeMin.value = champAnneeMax.value = choixCategorie.value = "";
