@@ -1,18 +1,11 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Test Détective Anti-IA</title>
-</head>
-<body>
-    <h1>Page de test</h1>
-    <p>Clique sur la bulle en bas à droite pour lancer l'interrogatoire.</p>
+{% extends "base.html" %}
 
 {% block title %}Le musée des réussites de l'Humanité — Contrôle Zzz...{% endblock %}
 {% block head %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
+  <link rel="stylesheet" href="/css/chatbot.css">
 {% endblock %}
 {% block body_class %}plein-ecran accueil-actif{% endblock %}
 {% block header %}{% endblock %}
@@ -133,8 +126,11 @@
     </article>
     <div class="fiche-modele" id="fiche-modele"></div>
   </dialog>
+
+  {% include "chatbot.html" %}
 {% endblock %}
 
 {% block scripts %}
   <script type="module" src="/js/globe.js"></script>
+  <script src="/js/chatbot.js" defer></script>
 {% endblock %}

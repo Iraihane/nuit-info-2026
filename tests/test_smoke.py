@@ -18,6 +18,13 @@ def test_accueil(client):
     assert client.get("/").status_code == 200
 
 
+def test_accueil_complete(client):
+    """L'accueil doit hériter de base.html (sinon plus de CSS) et contenir la bulle du détective."""
+    html = client.get("/").get_data(as_text=True)
+    assert "/css/style.css" in html, "index.html doit commencer par {% extends \"base.html\" %}"
+    assert 'id="chat-toggle"' in html, "la chatbox doit être incluse dans index.html"
+
+
 def test_api_health(client):
     r = client.get("/api/health")
     assert r.status_code == 200
