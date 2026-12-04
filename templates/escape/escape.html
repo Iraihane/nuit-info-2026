@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{#
+  Le CSS et le JS sont chargés DANS le bloc content : ils se chargent donc quels
+  que soient les autres blocs de base.html. Si ton base.html n'utilise pas
+  {% block content %}, remplace « content » par le nom de son bloc principal.
+#}
+
+{% macro formulaire(n, placeholder) -%}
+  <form class="enigme-form" method="post" action="{{ url_for('escape_verifier', numero=n) }}" autocomplete="off">
+    {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+    <input type="text" name="reponse" placeholder="{{ placeholder }}" required {% if n in resolues %}disabled{% endif %}>
+    <button type="submit" {% if n in resolues %}disabled{% endif %}>Valider</button>
+  </form>
+  <p class="enigme-retour {% if dernier and dernier.numero == n and not dernier.succes %}enigme-retour--erreur{% endif %}" role="status">
+    {%- if n in resolues -%}Mot de passe accepté. Voyant allumé !
+    {%- elif dernier and dernier.numero == n -%}Accès refusé. Réessaie.
+    {%- endif -%}
+  </p>
+{%- endmacro %}
+
+{% macro voyant(n) -%}
+  <div class="voyant {% if n in resolues %}voyant--allume{% endif %}" data-voyant="{{ n }}" aria-hidden="true"></div>
+{%- endmacro %}
+
+{% block title %}Cyber Escape Challenge — Bloqué en 2030{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/escape/escape.css') }}">
+
+<main class="escape">
+
+  <header class="escape-entete">
+    <p class="escape-alerte">⚠ ERREUR TEMPORELLE — ANNÉE DÉTECTÉE : <span class="escape-clignote">2030</span></p>
+    <h1>Cyber Escape Challenge</h1>
+    <p class="escape-intro">
+      Le système du musée a planté pendant ta visite et t'a expédié en 2030.
+      Pour le réinitialiser et reprendre ta visite, retrouve les <strong>3 mots de passe du musée</strong>.
+      Chaque mot de passe trouvé allume un voyant vert.
+    </p>
+    <div class="escape-progression" aria-label="Progression">
+      {% for n in [1, 2, 3] %}
+        <span class="voyant voyant--mini {% if n in resolues %}voyant--allume{% endif %}" data-voyant-global="{{ n }}"></span>
+      {% endfor %}
+    </div>
+  </header>
+
+  {# ---------------------------- ÉNIGME 1 ---------------------------- #}
+  <section class="enigme {% if 1 in resolues %}enigme--resolue{% endif %}" id="enigme-1" data-enigme="1">
+    {{ voyant(1) }}
+    <div class="enigme-corps">
+      <h2><span class="enigme-num">01</span> La porte du coffre</h2>
+      <p class="enigme-scenario">
+        Le terminal de sécurité du musée demande le mot de passe secret de l'administrateur.
+        Personne ne le connaît… et le conservateur est en vacances jusqu'en 2031.
+      </p>
+      <div class="terminal">
+        <p class="terminal-ligne">musee-2030:~$ auth --admin</p>
+        <p class="terminal-ligne">Mot de passe requis.</p>
+      </div>
+      <details class="enigme-indice">
+        <summary>Indice</summary>
+        <p>« Si je n'ai pas la clé de la porte, je crochète la serrure. »</p>
+      </details>
+      {{ formulaire(1, "Mot de passe administrateur") }}
+    </div>
+  </section>
+
+  {# ---------------------------- ÉNIGME 2 ---------------------------- #}
+  <section class="enigme {% if 2 in resolues %}enigme--resolue{% endif %}" id="enigme-2" data-enigme="2">
+    {{ voyant(2) }}
+    <div class="enigme-corps">
+      <h2><span class="enigme-num">02</span> La salle de l'Antiquité</h2>
+      <p class="enigme-scenario">
+        Devant la statue de Jules César, un cartel indique : au moment de redessiner la carte de l'Europe,
+        César s'exclama :
+      </p>
+      <blockquote class="enigme-chiffre">« {{ enigme2.message }} »</blockquote>
+      <details class="enigme-indice">
+        <summary>Indice</summary>
+        <p>« Avant de répondre, ma langue fait <strong>{{ enigme2.tours }}</strong> tours dans le sens des aiguilles d'une montre. »</p>
+      </details>
+      {{ formulaire(2, "Ce que César a vraiment dit") }}
+    </div>
+  </section>
+
+  {# ---------------------------- ÉNIGME 3 ---------------------------- #}
+  <section class="enigme {% if 3 in resolues %}enigme--resolue{% endif %}" id="enigme-3" data-enigme="3">
+    {{ voyant(3) }}
+    <div class="enigme-corps">
+      <h2><span class="enigme-num">03</span> Le firmware de la machine à remonter le temps</h2>
+      <p class="enigme-scenario">
+        La machine qui t'a envoyé en 2030 est verrouillée. Tu as réussi à décompiler son programme de
+        vérification : à toi de comprendre ce qu'il attend.
+      </p>
+<pre class="code"><code><span class="c-com"># firmware_temporel.py — décompilé</span>
+<span class="c-mot">def</span> <span class="c-fn">inverser</span>(texte):
+    <span class="c-mot">return</span> texte[::-<span class="c-nb">1</span>]
+
+<span class="c-mot">def</span> <span class="c-fn">verifier</span>(saisie):
+    cle = <span class="c-txt">"{{ enigme3.cle_inversee }}"</span>
+    <span class="c-mot">if</span> <span class="c-fn">inverser</span>(saisie) == cle:
+        <span class="c-fn">ouvrir_portail</span>()
+    <span class="c-mot">else</span>:
+        <span class="c-fn">print</span>(<span class="c-txt">"Accès refusé"</span>)</code></pre>
+      <details class="enigme-indice">
+        <summary>Indice</summary>
+        <p>« Pour remonter le temps, il faut parfois tout lire… dans l'autre sens. »
+          <br><small>Le programme retourne ta saisie avant de la comparer à <code>cle</code>.</small></p>
+      </details>
+      {{ formulaire(3, "Mot de passe du portail") }}
+    </div>
+  </section>
+
+  {# ------------------------- SORTIE ------------------------- #}
+  <section class="escape-sortie {% if not toutes_resolues %}escape-sortie--cachee{% endif %}" id="escape-sortie">
+    <p class="escape-sortie-texte">SYSTÈME RÉINITIALISÉ — RETOUR EN 2026 AUTORISÉ</p>
+    <a class="escape-bouton-retour" href="/">Reprendre ma visite</a>
+  </section>
+
+  <form class="escape-recommencer" method="post" action="{{ url_for('escape_recommencer') }}">
+    {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+    <button type="submit">Recommencer la mission</button>
+  </form>
+</main>
+
+<script src="{{ url_for('static', filename='js/escape/escape.js') }}"></script>
+{% endblock %}

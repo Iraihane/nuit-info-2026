@@ -1,0 +1,201 @@
+/* ==========================================================================
+   Cyber Escape Challenge — page /escape
+   Couleurs : ajuste ces variables pour coller à public/css/style.css
+   ========================================================================== */
+
+.escape {
+  --esc-fond: #0b1033;          /* bleu nuit */
+  --esc-carte: #141b4d;
+  --esc-bord: #2a3480;
+  --esc-texte: #e8ecff;
+  --esc-texte-doux: #a9b2e6;
+  --esc-accent: #f5b72f;        /* jaune « lune » */
+  --esc-accent-2: #7c5cff;      /* violet */
+  --esc-vert: #2ee66b;
+  --esc-vert-eteint: #17351f;
+  --esc-rouge: #ff5c7a;
+  --esc-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+  color: var(--esc-texte);
+  background:
+    radial-gradient(circle at 85% 5%, rgba(245, 183, 47, .12), transparent 35%),
+    radial-gradient(circle at 10% 90%, rgba(124, 92, 255, .15), transparent 40%),
+    var(--esc-fond);
+  border-radius: 18px;
+  font-family: inherit;
+}
+
+/* ---------- En-tête ---------- */
+.escape-entete { text-align: center; margin-bottom: 2.5rem; }
+.escape-entete h1 {
+  margin: .25rem 0 1rem;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  letter-spacing: .04em;
+  background: linear-gradient(90deg, var(--esc-accent), var(--esc-accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.escape-alerte {
+  display: inline-block;
+  margin: 0;
+  padding: .35rem .9rem;
+  font-family: var(--esc-mono);
+  font-size: .85rem;
+  color: var(--esc-rouge);
+  border: 1px solid var(--esc-rouge);
+  border-radius: 999px;
+}
+.escape-clignote { animation: esc-clignote 1s steps(2, start) infinite; }
+.escape-intro { max-width: 640px; margin: 0 auto 1.25rem; color: var(--esc-texte-doux); line-height: 1.6; }
+.escape-progression { display: flex; gap: .6rem; justify-content: center; }
+
+/* ---------- Voyants ---------- */
+.voyant {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--esc-vert-eteint);
+  border: 3px solid #0a1d10;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .6);
+  transition: background .4s, box-shadow .4s;
+}
+.voyant--mini { width: 16px; height: 16px; border-width: 2px; }
+.voyant--allume {
+  background: radial-gradient(circle at 35% 35%, #b8ffcf, var(--esc-vert) 55%);
+  box-shadow: 0 0 12px var(--esc-vert), 0 0 30px rgba(46, 230, 107, .55);
+}
+.voyant--flash { animation: esc-flash .9s ease-out; }
+
+/* ---------- Cartes énigmes ---------- */
+.enigme {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+  margin-bottom: 1.5rem;
+  padding: 1.5rem;
+  background: var(--esc-carte);
+  border: 1px solid var(--esc-bord);
+  border-radius: 14px;
+  transition: border-color .4s;
+}
+.enigme--resolue { border-color: var(--esc-vert); }
+.enigme-corps { flex: 1; min-width: 0; }
+.enigme h2 { margin: 0 0 .75rem; font-size: 1.3rem; }
+.enigme-num { font-family: var(--esc-mono); color: var(--esc-accent); margin-right: .4rem; }
+.enigme-scenario { color: var(--esc-texte-doux); line-height: 1.6; }
+
+.terminal, .code {
+  margin: 1rem 0;
+  padding: 1rem 1.1rem;
+  background: #060920;
+  border: 1px solid var(--esc-bord);
+  border-radius: 10px;
+  font-family: var(--esc-mono);
+  font-size: .9rem;
+  overflow-x: auto;
+}
+.terminal-ligne { margin: .15rem 0; color: var(--esc-vert); }
+.code { line-height: 1.55; color: var(--esc-texte); white-space: pre; }
+.c-com { color: #6c76b8; font-style: italic; }
+.c-mot { color: var(--esc-accent-2); }
+.c-fn  { color: #59c7ff; }
+.c-txt { color: var(--esc-accent); }
+.c-nb  { color: #ff9f6b; }
+
+.enigme-chiffre {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  font-family: var(--esc-mono);
+  font-size: 1.15rem;
+  letter-spacing: .08em;
+  color: var(--esc-accent);
+  background: #060920;
+  border-left: 4px solid var(--esc-accent);
+  border-radius: 6px;
+  word-break: break-all;
+}
+
+.enigme-indice { margin: 1rem 0; }
+.enigme-indice summary { cursor: pointer; color: var(--esc-accent); font-weight: 600; }
+.enigme-indice p { margin: .5rem 0 0; font-style: italic; color: var(--esc-texte-doux); }
+
+/* ---------- Formulaires ---------- */
+.enigme-form { display: flex; gap: .6rem; flex-wrap: wrap; }
+.enigme-form input {
+  flex: 1;
+  min-width: 200px;
+  padding: .7rem .9rem;
+  font-family: var(--esc-mono);
+  font-size: 1rem;
+  color: var(--esc-texte);
+  background: #060920;
+  border: 1px solid var(--esc-bord);
+  border-radius: 8px;
+}
+.enigme-form input:focus { outline: 2px solid var(--esc-accent-2); outline-offset: 1px; }
+.enigme-form button, .escape-bouton-retour {
+  padding: .7rem 1.3rem;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #12162f;
+  background: var(--esc-accent);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform .15s, filter .15s;
+}
+.enigme-form button:hover:not(:disabled), .escape-bouton-retour:hover { transform: translateY(-1px); filter: brightness(1.1); }
+.enigme-form :disabled { opacity: .5; cursor: not-allowed; }
+.enigme-form--erreur input { border-color: var(--esc-rouge); animation: esc-secousse .35s; }
+
+.enigme-retour { min-height: 1.4em; margin: .6rem 0 0; font-family: var(--esc-mono); font-size: .9rem; }
+.enigme--resolue .enigme-retour { color: var(--esc-vert); }
+.enigme-retour--erreur { color: var(--esc-rouge); }
+
+/* ---------- Sortie ---------- */
+.escape-sortie {
+  margin-top: 2rem;
+  padding: 2rem 1rem;
+  text-align: center;
+  border: 2px solid var(--esc-vert);
+  border-radius: 14px;
+  background: rgba(46, 230, 107, .07);
+  animation: esc-apparition .6s ease-out;
+}
+.escape-sortie--cachee { display: none; }
+.escape-sortie-texte { font-family: var(--esc-mono); color: var(--esc-vert); letter-spacing: .06em; }
+.escape-bouton-retour { display: inline-block; margin-top: .5rem; text-decoration: none; }
+
+.escape-recommencer { margin-top: 2rem; text-align: center; }
+.escape-recommencer button {
+  background: none;
+  border: none;
+  color: var(--esc-texte-doux);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: .85rem;
+}
+
+/* ---------- Animations ---------- */
+@keyframes esc-clignote { to { visibility: hidden; } }
+@keyframes esc-flash { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes esc-secousse {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+@keyframes esc-apparition { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 600px) {
+  .enigme { flex-direction: column; padding: 1.1rem; }
+  .voyant:not(.voyant--mini) { align-self: flex-end; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .escape *, .escape *::before, .escape *::after { animation: none !important; transition: none !important; }
+}
