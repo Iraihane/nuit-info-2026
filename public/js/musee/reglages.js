@@ -16,6 +16,9 @@ export const NIVEAU_PRECHARGE = 4; // niveau affiché sous SEUIL_TUILES : ses 25
 export const URL_ZONES = "/api/zones";
 export const URL_OBJETS = "/api/objets";
 
+// Point Nemo (Pacifique Sud), le point de l'océan le plus éloigné de toute terre : son pin lance le Cyber Escape.
+export const POINT_NEMO = { lat: -48.8767, lng: -123.3933, lien: "/escape" };
+
 const CDN = "https://cdn.jsdelivr.net/npm";
 export const GLOBE_GL = `${CDN}/globe.gl@2.46.2/dist/globe.gl.min.js`;
 export const MODEL_VIEWER = `${CDN}/@google/model-viewer@4.4.0/dist/model-viewer.min.js`;

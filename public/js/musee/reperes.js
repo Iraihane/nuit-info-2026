@@ -2,22 +2,26 @@
 // Un clic sur un repère est traité par panneau.js (data-salle) et fiche.js (data-objet).
 import { altitudeLimite, etape, globe } from "./etat.js";
 import { objets, objetsDeLaSalle, zones } from "./donnees.js";
-import { SEUIL_OBJETS } from "./reglages.js";
+import { POINT_NEMO, SEUIL_OBJETS } from "./reglages.js";
 
 const tousReperesObjets = objets.map((objet) => ({ ...objet, type: "objet" }));
+const repereNemo = { ...POINT_NEMO, id: "point-nemo", type: "jeu" }; // visible de loin comme de près, hors filtres
 let idsVisibles = new Set(objets.map((objet) => objet.id));
 let reperesAffiches = null;
 
 function reperes(niveau) {
   if (niveau === "aucun") return [];
-  if (niveau === "objets") return tousReperesObjets.filter((repere) => idsVisibles.has(repere.id));
-  return zones
+  if (niveau === "objets") {
+    return [...tousReperesObjets.filter((repere) => idsVisibles.has(repere.id)), repereNemo];
+  }
+  const salles = zones
     .map((zone) => ({
       ...zone,
       type: "salle",
       nombre: objetsDeLaSalle(zone.id).filter((objet) => idsVisibles.has(objet.id)).length,
     }))
     .filter((repere) => repere.nombre > 0);
+  return [...salles, repereNemo];
 }
 
 function niveauReperes(altitude) {
@@ -43,6 +47,17 @@ export function filtrerReperes(ids) {
 }
 
 export function creerRepere(donnee) {
+  // Point Nemo : un vrai lien vers le jeu (clic, clic molette, « ouvrir dans un onglet » marchent tous).
+  if (donnee.type === "jeu") {
+    const lien = document.createElement("a");
+    lien.href = donnee.lien;
+    lien.tabIndex = -1; // au clavier, on passe par le lien du panneau
+    lien.className = "repere repere-nemo";
+    lien.dataset.titre = "Point Nemo — Cyber Escape";
+    if (etape === "entree") lien.classList.add("apparait");
+    return lien;
+  }
+
   const bouton = document.createElement("button");
   bouton.type = "button";
   bouton.tabIndex = -1; // au clavier, on passe par le panneau

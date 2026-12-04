@@ -348,6 +348,32 @@ body.plein-ecran {
 }
 .repere:hover::after { opacity: 1; }
 
+/* Point Nemo : un pin à part, cyan, dont le halo pulse comme un signal. Il ouvre le Cyber Escape.
+   Comme les autres repères, seul le halo bouge (box-shadow), jamais la taille ni la position. */
+.repere-nemo {
+  display: block; /* c'est un lien <a> : sans ça, il ignorerait sa largeur et sa hauteur */
+  background: #22d3ee;
+  box-shadow: 0 0 0 4px rgb(34 211 238 / 0.35);
+  animation: signal-nemo 1.6s ease-in-out infinite;
+}
+.repere-nemo:hover { box-shadow: 0 0 0 7px rgb(34 211 238 / 0.6); animation: none; }
+.repere-nemo.apparait { animation: apparait 0.6s both, signal-nemo 1.6s ease-in-out 0.6s infinite; }
+@keyframes signal-nemo {
+  50% { box-shadow: 0 0 0 9px rgb(34 211 238 / 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .repere-nemo, .repere-nemo.apparait { animation: none; }
+}
+
+/* Lien du panneau vers le jeu : le même accès que le pin, au clavier et au lecteur d'écran. */
+.lien-nemo {
+  margin: 0.5rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  font-size: 0.875rem;
+}
+.lien-nemo a { color: #67e8f9; }
+
 /* Fiche objet : modèle 3D à gauche, description à droite, le globe reste derrière.
    Le <dialog> couvre l'écran sans rien afficher : les clics à côté des cadres vont au globe. */
 .fiche {

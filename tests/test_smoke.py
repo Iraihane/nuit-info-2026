@@ -41,3 +41,13 @@ def test_aucune_page_ne_plante(client):
 def test_templates_valides():
     for name in app.jinja_env.list_templates():
         app.jinja_env.get_template(name)
+
+
+def test_pas_de_url_for_static():
+    """Sur Vercel, Flask n'a pas de dossier statique : url_for('static') y fait planter la page (erreur 500).
+    Les fichiers de public/ s'écrivent en chemin absolu, par exemple /css/style.css."""
+    for name in app.jinja_env.list_templates():
+        source = app.jinja_env.loader.get_source(app.jinja_env, name)[0]
+        assert "url_for('static'" not in source and 'url_for("static"' not in source, (
+            f"{name} utilise url_for('static') : remplace-le par un chemin absolu"
+        )
